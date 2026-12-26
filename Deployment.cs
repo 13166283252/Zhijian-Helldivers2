@@ -15,7 +15,7 @@ namespace Hd2Mod
         internal string RepairId;
         public string Name { get; internal set; }
         public string Mod { get; internal set; }
-        public string Kind => Repair ? "修复硬链接" : Before == null ? "新增" : After == null ? "移除" : Before == After ? "改为硬链接" : "替换";
+        public string Kind => Repair ? "Repair link" : Before == null ? "Add" : After == null ? "Remove" : Before == After ? "Link" : "Replace";
     }
 
     public sealed class DeploymentReview
@@ -62,13 +62,13 @@ namespace Hd2Mod
         {
             var files = Json.Obj(saved, "files");
             if (saved.Count > 0 && (files == null || !Guid.TryParseExact(Json.Str(saved, "token"), "N", out _)))
-                throw new IOException("部署归属记录损坏。");
+                throw new IOException("The deployment record is damaged.");
             var owned = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (files == null) return owned;
             foreach (var entry in files)
             {
                 if (!Deploy.Managed.IsMatch(entry.Key) || !(entry.Value is string hash) || !Digest.IsMatch(hash))
-                    throw new IOException("部署归属记录包含无效文件。");
+                    throw new IOException("Invalid file in the deployment record.");
                 owned.Add(entry.Key, hash);
             }
             return owned;
@@ -84,8 +84,8 @@ namespace Hd2Mod
                 var source = LocalFiles.CheckPath(mod.Path);
                 if (source.Equals(game, StringComparison.OrdinalIgnoreCase) ||
                     source.StartsWith(game + "\\", StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("请从游戏目录外导入 MOD · " + mod.Name);
-                if (!Directory.Exists(source)) throw new IOException("找不到 MOD 文件夹 · " + mod.Name);
+                    throw new IOException("Import mods from outside the game folder · " + mod.Name);
+                if (!Directory.Exists(source)) throw new IOException("Mod folder not found · " + mod.Name);
             }
             return Deploy.Planned(enabled);
         }
@@ -105,7 +105,7 @@ namespace Hd2Mod
                         !identities.TryGetValue(entry.Key, out var expected) ||
                         !Matches(files.Read(target, true), entry.Value, file.Id) ||
                         !Matches(files.Read(ObjectPath(entry.Value), true), entry.Value, expected))
-                        throw new IOException("文件归属或内容已变化，已保留原文件。请用原管理器核对 · " + target);
+                        throw new IOException("File identity or contents changed. The original was preserved. Check the other manager · " + target);
                     repairs.Add(entry.Key);
                 }
                 current.Add(entry.Key, (file.Hash, file.Id));
@@ -121,7 +121,7 @@ namespace Hd2Mod
             {
                 var name = Path.GetFileName(path);
                 if (Deploy.Managed.IsMatch(name) && archives.Contains(name.Substring(0, 16)) && !owned.ContainsKey(name))
-                    throw new IOException("同档案存在外部补丁，请用原管理器核对 · " + path);
+                    throw new IOException("Another manager has patches for this archive. Check them first · " + path);
             }
         }
 
@@ -135,16 +135,16 @@ namespace Hd2Mod
             foreach (var file in wanted)
             {
                 if (file.Src.StartsWith(game + "\\", StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("MOD 补丁来自游戏目录 · " + file.Mod);
+                    throw new IOException("Patch source is inside the game folder · " + file.Mod);
                 var after = files.Read(file.Src).Hash;
-                if (after == null) throw new IOException("MOD 文件在复核期间消失 · " + file.Src);
+                if (after == null) throw new IOException("Mod file disappeared during verification · " + file.Src);
                 review.Files.Add(file.Name, after);
                 review.Sources.Add(file.Name, file.ModPath);
                 if (!current.TryGetValue(file.Name, out var before))
                 {
                     var target = Path.Combine(data, file.Name);
                     if (File.Exists(target) || Directory.Exists(target))
-                        throw new IOException("同名游戏文件由其他程序管理 · " + file.Name);
+                        throw new IOException("Another program manages this game file · " + file.Name);
                 }
                 string objectId = null;
                 if (before.Hash == after && !objectIds.TryGetValue(after, out objectId))
@@ -189,7 +189,7 @@ namespace Hd2Mod
         private DeploymentReview CreateReview(IEnumerable<Mod> mods, string removeSource, bool reportConflicts,
             HardLinks.VerificationScope files, string[] aliases = null, bool allowRepair = false)
         {
-            if (RecoveryNeeded) throw new IOException("上次部署未完成，请先修复。");
+            if (RecoveryNeeded) throw new IOException("Recover the interrupted deployment first.");
             var build = SteamBuild.ReadReady(game);
             var saved = LocalFiles.Read(state);
             CheckInstall(saved);
@@ -221,12 +221,12 @@ namespace Hd2Mod
                         if (change.Before != change.After || change.Source == null ||
                             !StringComparer.OrdinalIgnoreCase.Equals(change.ModPath, SourceFor(oldSources, change.Name)) ||
                             files.Read(change.Source, true).Hash != change.Before)
-                            throw new IOException("原补丁与当前方案不符，无法自动修复 · " + change.Name);
+                            throw new IOException("The original patch differs from this setup. Repair is unavailable · " + change.Name);
                         change.Repair = true;
                         change.RepairId = identities[change.Name];
                         repairs.Remove(change.Name);
                     }
-                    if (repairs.Count != 0) throw new IOException("修复条件已改变，请重新预览。");
+                    if (repairs.Count != 0) throw new IOException("Repair conditions changed. Preview again.");
                 }
             }
             else PlanRemoval(removeSource, owned, oldSources, identities, review, files);
@@ -234,7 +234,7 @@ namespace Hd2Mod
                 !Same(identities, review.Identities);
             if (SteamBuild.ReadReady(game) != build || RecoveryNeeded ||
                 Json.Str(LocalFiles.Read(state), "token") != review.Token)
-                throw new IOException("游戏构建或归属记录已变化，请重新核对。");
+                throw new IOException("Game build or file ownership changed. Preview again.");
             return review;
         }
 
@@ -262,13 +262,13 @@ namespace Hd2Mod
             var entries = Json.Obj(saved, "file_ids");
             if (entries == null)
             {
-                if (saved.ContainsKey("file_ids")) throw new IOException("部署账本的文件标识损坏。");
+                if (saved.ContainsKey("file_ids")) throw new IOException("Damaged file IDs in the deployment record.");
                 return identities;
             }
             foreach (var pair in entries)
             {
                 if (!owned.ContainsKey(pair.Key) || !(pair.Value is string id) || !FileId.IsMatch(id))
-                    throw new IOException("部署账本含有无效的文件标识。");
+                    throw new IOException("Invalid file ID in the deployment record.");
                 identities.Add(pair.Key, id);
             }
             return identities;
@@ -281,7 +281,7 @@ namespace Hd2Mod
             foreach (var pair in raw)
             {
                 if (!owned.ContainsKey(pair.Key) || !(pair.Value is string path) || string.IsNullOrWhiteSpace(path))
-                    throw new IOException("部署归属记录包含无效的 MOD 来源。");
+                    throw new IOException("Invalid source in the deployment record.");
                 sources.Add(pair.Key, LocalFiles.LocalPath(path));
             }
             return sources;
@@ -291,14 +291,14 @@ namespace Hd2Mod
         {
             var recorded = Json.Str(record, "game");
             if (recorded != null && !string.Equals(recorded, game, StringComparison.OrdinalIgnoreCase))
-                throw new IOException("部署记录属于另一个游戏安装。");
+                throw new IOException("This record belongs to another game installation.");
         }
 
         private static long PatchSlot(Match match)
         {
             if (!long.TryParse(match.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var slot) ||
                 slot.ToString(CultureInfo.InvariantCulture) != match.Groups[2].Value)
-                throw new IOException("遇到无法安全重排的补丁编号 · " + match.Value);
+                throw new IOException("Cannot safely renumber patch · " + match.Value);
             return slot;
         }
 
@@ -313,14 +313,14 @@ namespace Hd2Mod
             if (floors.Count == 0) return;
             foreach (var path in Directory.EnumerateFileSystemEntries(data))
                 if (InRemovalRange(Path.GetFileName(path), floors) && !owned.ContainsKey(Path.GetFileName(path)))
-                    throw new IOException("同档案有其他管理器的补丁占用重排范围 · " + path);
+                    throw new IOException("An external patch blocks renumbering · " + path);
         }
 
         private void PlanRemoval(string source, Dictionary<string, string> owned, Dictionary<string, string> oldSources,
             Dictionary<string, string> identities, DeploymentReview review, HardLinks.VerificationScope files)
         {
             if (owned.Count != oldSources.Count)
-                throw new IOException("旧账本缺少 MOD 来源。请先预览部署以更新旧账本。");
+                throw new IOException("Source paths are missing. Preview deployment to update the old record.");
             var sourcePaths = new HashSet<string>(review.RemoveAliases.Concat(new[] { source }), Library.TagNames);
             var selected = new HashSet<string>(oldSources.Where(entry => sourcePaths.Contains(entry.Value))
                 .Select(entry => entry.Key), StringComparer.OrdinalIgnoreCase);
@@ -344,12 +344,12 @@ namespace Hd2Mod
                 if (affected.ContainsKey(name))
                 {
                     if (current[name].Hash == null)
-                        throw new IOException("同档案的已部署补丁缺失 · " + name);
+                        throw new IOException("Missing deployed patch for this archive · " + name);
                     var match = Deploy.Managed.Match(name);
                     var slot = PatchSlot(match);
                     var archive = match.Groups[1].Value;
                     if (removedSlots[archive].Contains(slot))
-                        throw new IOException("同一编号的主文件和伴随文件归属不同，无法单独卸载 · " + name);
+                        throw new IOException("Patch and companion files have different owners. Cannot uninstall separately · " + name);
                     var shifted = slot - removedSlots[archive].Count(removed => removed < slot);
                     name = archive + ".patch_" + shifted.ToString(CultureInfo.InvariantCulture) + match.Groups[3].Value;
                     if (!Library.TagNames.Equals(name, entry.Key)) incoming.Add(name, entry.Key);
@@ -379,7 +379,7 @@ namespace Hd2Mod
 
         internal Dictionary<string, string> ReadStatuses(IEnumerable<Mod> mods)
         {
-            if (RecoveryNeeded) throw new IOException("上次部署未完成。");
+            if (RecoveryNeeded) throw new IOException("The last deployment was interrupted.");
             var saved = LocalFiles.Read(state);
             CheckInstall(saved);
             var owned = Owned(saved);
@@ -395,25 +395,25 @@ namespace Hd2Mod
                     changed.Add(pair.Value);
             }
             if (RecoveryNeeded || Json.Str(saved, "token") != Json.Str(LocalFiles.Read(state), "token"))
-                throw new IOException("部署记录正在变化。");
-            return mods.ToDictionary(mod => mod.Path, mod => hasLegacy || mod.DeploymentPaths.Any(changed.Contains) ? "需核对" :
-                mod.DeploymentPaths.Any(deployed.Contains) ? (mod.Enabled ? "已部署" : "待卸载") :
-                mod.Enabled ? "待部署" : "未部署", StringComparer.OrdinalIgnoreCase);
+                throw new IOException("Deployment records are changing.");
+            return mods.ToDictionary(mod => mod.Path, mod => hasLegacy || mod.DeploymentPaths.Any(changed.Contains) ? "Check files" :
+                mod.DeploymentPaths.Any(deployed.Contains) ? (mod.Enabled ? "Deployed" : "Pending removal") :
+                mod.Enabled ? "Pending" : "Not deployed", StringComparer.OrdinalIgnoreCase);
         }
 
         internal void RequireUndeployedSource(string source, IEnumerable<string> aliases = null)
         {
-            if (RecoveryNeeded) throw new IOException("上次部署未完成，请先恢复再删除源文件。");
+            if (RecoveryNeeded) throw new IOException("Recover the interrupted deployment before deleting source files.");
             var saved = LocalFiles.Read(state);
             CheckInstall(saved);
             var owned = Owned(saved);
             var sources = Sources(saved, owned);
             if (owned.Count != sources.Count)
-                throw new IOException("旧部署账本缺少 MOD 来源。请先在「预览部署」中核对归属，或卸载已部署补丁。");
+                throw new IOException("Old deployment records lack source paths. Preview deployment or remove all deployed patches first.");
             var paths = (aliases ?? Enumerable.Empty<string>()).Concat(new[] { source }).ToList();
             if (sources.Values.Any(path => paths.Any(candidate => ModDeletion.ContainsPath(candidate, path) ||
                 ModDeletion.ContainsPath(path, candidate))))
-                throw new IOException("此 MOD 仍有已部署的补丁。请先从行尾菜单卸载这个 MOD，再删除源文件。");
+                throw new IOException("Uninstall this mod from the game before deleting its source files.");
         }
 
         /// <summary>List external patch files without taking ownership or moving them.</summary>
@@ -445,7 +445,7 @@ namespace Hd2Mod
                     !Same(plan.Files, reviewed.Files) || !Same(plan.Sources, reviewed.Sources) ||
                     !Same(plan.Identities, reviewed.Identities) ||
                     !changes.Select(Signature).SequenceEqual(reviewed.Changes.Select(Signature)))
-                    throw new IOException("文件自复核后发生变化，请重新查看并确认。");
+                    throw new IOException("Files changed after preview. Review and confirm again.");
                 if (!plan.NeedsConfirmation) return 0;
 
                 var writes = changes.Where(change => change.Source != null).ToList();
@@ -468,11 +468,11 @@ namespace Hd2Mod
                             stagedFiles, writes.Count, c.Mod ?? c.Name));
                         if (!prepared.TryGetValue(c.After, out var id))
                             prepared.Add(c.After, id = PrepareObject(c, staging, files, plan.Reusable, migrating));
-                        if (c.Repair && c.RepairId != id) throw new IOException("修复缓存已改变，请重新预览。");
+                        if (c.Repair && c.RepairId != id) throw new IOException("Repair cache changed. Preview again.");
                         var staged = StagePath(staging, c.Name, ".new");
                         HardLinks.Create(staged, ObjectPath(c.After));
                         if (HardLinks.Read(staged, false).Id != id)
-                            throw new IOException("暂存硬链接的文件标识发生变化 · " + c.Name);
+                            throw new IOException("Staged link ID changed · " + c.Name);
                         c.AfterId = id;
                         plan.Identities.Add(c.Name, id);
                         stagedFiles++;
@@ -481,7 +481,7 @@ namespace Hd2Mod
                     CheckBuild(plan.Build);
                     var saved = LocalFiles.Read(state);
                     if (RecoveryNeeded || Json.Str(saved, "token") != plan.Token)
-                        throw new IOException("暂存期间归属记录发生变化，请重新查看并确认。");
+                        throw new IOException("Ownership changed during staging. Review and confirm again.");
                     var owned = Owned(saved);
                     if (plan.RemoveSource == null) CheckExternal(plan.Files.Keys, owned);
                     else CheckRemovalConflicts(plan.RemovalFloors, owned);
@@ -490,7 +490,7 @@ namespace Hd2Mod
                     foreach (var pair in plan.Files.Where(pair => !changedNames.Contains(pair.Key) &&
                         (plan.RemovalFloors == null || InRemovalRange(pair.Key, plan.RemovalFloors))))
                         if (!Matches(files.Read(Path.Combine(data, pair.Key)), pair.Value, SourceFor(plan.Identities, pair.Key)))
-                            throw new IOException("游戏文件在暂存期间发生变化 · " + pair.Key);
+                            throw new IOException("Game file changed during staging · " + pair.Key);
                     CheckGameClosed();
                     CheckBuild(plan.Build);
                     if (changes.Count == 0)
@@ -524,10 +524,10 @@ namespace Hd2Mod
                         var target = Path.Combine(data, c.Name);
                         var prior = files.Read(target, requireContent: true);
                         if (Directory.Exists(target) || (c.Repair && prior.Links != 1) || !Matches(prior, c.Before, c.BeforeId))
-                            throw new IOException("游戏文件在部署期间发生变化 · " + c.Name);
+                            throw new IOException("Game file changed during deployment · " + c.Name);
                         var staged = StagePath(staging, c.Name, ".new");
                         if (c.After != null && !Matches(files.Read(staged, requireContent: true, cacheable: false), c.After, c.AfterId))
-                            throw new IOException("暂存硬链接已变化 · " + c.Name);
+                            throw new IOException("Staged hard link changed · " + c.Name);
                         if (c.Before != null) File.Move(target, StagePath(staging, c.Name, ".old"));
                         if (c.After != null) File.Move(staged, target);
                         appliedFiles++;
@@ -539,7 +539,7 @@ namespace Hd2Mod
                     {
                         foreach (var c in changes.Where(change => change.After != null))
                             if (!Matches(files.Read(Path.Combine(data, c.Name)), c.After, c.AfterId))
-                                throw new IOException("新部署的硬链接在提交前发生变化 · " + c.Name);
+                                throw new IOException("New link changed before commit · " + c.Name);
                     }
                     CheckGameClosed();
                     WriteState(plan, token);
@@ -553,7 +553,7 @@ namespace Hd2Mod
                     if (logged && RecoveryNeeded)
                     {
                         try { CheckGameClosed(); RecoverLocked(); }
-                        catch (Exception recovery) { throw new IOException("部署中断，待恢复 · " + recovery.Message, recovery); }
+                        catch (Exception recovery) { throw new IOException("Deployment interrupted. Recovery required · " + recovery.Message, recovery); }
                     }
                     else if (!logged)
                     {
@@ -573,7 +573,7 @@ namespace Hd2Mod
             var existing = files.Read(path, requireContent: true);
             if (existing.Hash != null)
             {
-                if (existing.Hash != change.After) throw new IOException("部署缓存内容已变化 · " + path);
+                if (existing.Hash != change.After) throw new IOException("Deployment cache contents changed · " + path);
                 return existing.Id;
             }
 
@@ -581,10 +581,10 @@ namespace Hd2Mod
             {
                 var installed = Path.Combine(data, candidate.Name);
                 if (!Matches(files.Read(installed, requireContent: true), change.After, candidate.Id))
-                    throw new IOException("待复用的已部署文件发生变化 · " + candidate.Name);
+                    throw new IOException("File selected for reuse changed · " + candidate.Name);
                 HardLinks.Create(path, installed);
                 if (HardLinks.Read(path, false).Id != candidate.Id)
-                    throw new IOException("复用的硬链接标识不一致 · " + candidate.Name);
+                    throw new IOException("Reused link ID mismatch · " + candidate.Name);
                 return candidate.Id;
             }
 
@@ -597,7 +597,7 @@ namespace Hd2Mod
             }
             var file = files.Read(incoming, requireContent: true, cacheable: false);
             if (file.Hash != change.After)
-                throw new IOException("MOD 文件在读取期间变化 · " + change.Mod);
+                throw new IOException("Mod file changed while being read · " + change.Mod);
             File.Move(incoming, path);
             return file.Id;
         }
@@ -619,7 +619,7 @@ namespace Hd2Mod
         private void CheckBuild(string expected)
         {
             if (SteamBuild.ReadReady(game) != expected)
-                throw new IOException("Steam 构建已变化，已暂停文件操作。");
+                throw new IOException("Steam build changed. File operations paused.");
         }
 
         public void Recover()
@@ -636,7 +636,7 @@ namespace Hd2Mod
             var build = Json.Str(pending, "build");
             CheckBuild(build);
             var token = Json.Str(pending, "token");
-            if (!Guid.TryParseExact(token, "N", out _)) throw new IOException("部署日志损坏。");
+            if (!Guid.TryParseExact(token, "N", out _)) throw new IOException("Damaged deployment journal.");
             var staging = LocalFiles.CheckPath(Path.Combine(workspace, token));
             var savedState = LocalFiles.Read(state);
             CheckInstall(savedState);
@@ -650,7 +650,7 @@ namespace Hd2Mod
                 {
                     var target = Path.Combine(data, change.Name);
                     if (Directory.Exists(target) || !Matches(HardLinks.Read(target), change.After, change.AfterId))
-                        throw new IOException("已提交事务的目标文件发生变化 · " + change.Name);
+                        throw new IOException("Committed file changed · " + change.Name);
                 }
             }
             else
@@ -687,10 +687,10 @@ namespace Hd2Mod
                     (change.Before == change.After && change.BeforeId == change.AfterId) ||
                     !ValidFingerprint(change.Before, change.BeforeId, usesIds) ||
                     !ValidFingerprint(change.After, change.AfterId, usesIds))
-                    throw new IOException("部署日志包含无效文件。");
+                    throw new IOException("Invalid file in deployment journal.");
                 changes.Add(change);
             }
-            if (changes.Count == 0) throw new IOException("部署日志缺少变更清单。");
+            if (changes.Count == 0) throw new IOException("Missing change list in deployment journal.");
             return changes;
         }
 
@@ -708,7 +708,7 @@ namespace Hd2Mod
             if (Directory.Exists(target) || Directory.Exists(backup) ||
                 (!alreadyRestored && actual.Hash != null && !Matches(actual, change.After, change.AfterId)) ||
                 (!alreadyRestored && !savedBefore) || (saved.Hash != null && !savedBefore))
-                throw new IOException("恢复需要核对被外部修改的文件 · " + change.Name);
+                throw new IOException("Check externally modified files before recovery · " + change.Name);
             return !alreadyRestored;
         }
 
@@ -756,7 +756,7 @@ namespace Hd2Mod
 
         private void CheckGameClosed()
         {
-            if (gameRunning()) throw new IOException("请先退出游戏，再部署或恢复。");
+            if (gameRunning()) throw new IOException("Close the game before deploying or recovering.");
         }
     }
 }

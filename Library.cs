@@ -21,7 +21,7 @@ namespace Hd2Mod
 
     public sealed class Mod : System.ComponentModel.INotifyPropertyChanged
     {
-        private string deploymentStatus = "待核对";
+        private string deploymentStatus = "Not checked";
         internal string Key = Guid.NewGuid().ToString("N");
         public string Note { get; internal set; } = "";
         internal string Cover;
@@ -57,9 +57,9 @@ namespace Hd2Mod
         internal IEnumerable<string> VisibleTags => (AutoLua ? new[] { "Lua" } : Array.Empty<string>())
             .Union(HideCategories ? Array.Empty<string>() : Categories, Library.TagNames)
             .Union(Tags, Library.TagNames);
-        internal IEnumerable<string> SearchTags => NeedsCheck ? VisibleTags.Concat(new[] { "需检查" }) : VisibleTags;
-        public string TagText => string.Join(" · ", VisibleTags.Where(tag => !Library.TagNames.Equals(tag, "冲突")));
-        public bool HasConflictTag => Tags.Contains("冲突", Library.TagNames);
+        internal IEnumerable<string> SearchTags => NeedsCheck ? VisibleTags.Concat(new[] { "Review" }) : VisibleTags;
+        public string TagText => string.Join(" · ", VisibleTags.Where(tag => tag != "冲突" && !Library.TagNames.Equals(tag, "Conflict")));
+        public bool HasConflictTag => Tags.Contains("冲突") || Tags.Contains("Conflict", Library.TagNames);
         public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
         public string DeploymentStatus
         {
@@ -108,23 +108,23 @@ namespace Hd2Mod
             if (!File.Exists(path)) return new Manifest();
             LocalFiles.CheckPath(path);
             if (new FileInfo(path).Length > 2 * 1024 * 1024)
-                throw new IOException("manifest.json 超过 2 MB。");
+                throw new IOException("manifest.json exceeds 2 MB.");
             var input = File.ReadAllText(path);
             var loose = Regex.Replace(input, @"^\s*//[^\n]*$", "", RegexOptions.Multiline);
             loose = Regex.Replace(loose, @",(\s*[}\]])", "$1");
             object parsed;
             try { parsed = Json.Parse(input); }
             catch (FormatException) { parsed = Json.Parse(loose); }
-            if (!(parsed is Dictionary<string, object> raw)) throw new FormatException("无法读取 manifest.json。");
+            if (!(parsed is Dictionary<string, object> raw)) throw new FormatException("Cannot read manifest.json.");
             var d = Normalize(raw);
             var targets = Json.List(d, "targets").OfType<string>().ToList();
             if (targets.Count > 0 && !targets.Contains("official", StringComparer.OrdinalIgnoreCase))
-                throw new IOException("此 MOD 未声明支持 Steam 游戏目录。");
+                throw new IOException("This mod does not list the Steam game folder as a supported target.");
             foreach (var required in Json.List(d, "requires").OfType<Dictionary<string, object>>())
             {
                 if (Json.Bool(required, "optional")) continue;
                 var name = Json.Str(required, "name") ?? Json.Str(required, "plugin");
-                throw new IOException("需要额外前置" + (name == null ? "。" : " · " + name));
+                throw new IOException("Additional dependency required" + (name == null ? "." : " · " + name));
             }
 
             var manifest = new Manifest
@@ -169,10 +169,10 @@ namespace Hd2Mod
             foreach (var item in list)
             {
                 if (!(item is Dictionary<string, object> d) || depth > 1)
-                    throw new FormatException("此 MOD 的安装选项格式无法识别。");
+                    throw new FormatException("Unsupported install options format.");
                 var name = Json.Str(d, "name");
                 if (string.IsNullOrWhiteSpace(name) || options.Any(o => o.Name == name))
-                    throw new FormatException("安装选项缺少名称，或存在重名。");
+                    throw new FormatException("Missing or duplicate option name.");
                 options.Add(new ManifestOption
                 {
                     Name = name,
@@ -215,7 +215,7 @@ namespace Hd2Mod
             var saved = LocalFiles.Read(file);
             if (File.Exists(file) && (!saved.TryGetValue("mods", out var entries) ||
                 !(entries is List<object> list) || list.Any(item => !(item is Dictionary<string, object>))))
-                throw new FormatException("MOD 列表结构无效。");
+                throw new FormatException("Invalid mod list format.");
             return saved;
         }
 
@@ -236,7 +236,7 @@ namespace Hd2Mod
             }
             Validate(backup);
             var damaged = path + ".damaged-" + Guid.NewGuid().ToString("N");
-            if (!confirm($"当前 MOD 列表无法解析。是否恢复上次保存前的配置（{File.GetLastWriteTime(backup):yyyy-MM-dd HH:mm}）？\n仅恢复列表和方案，不还原文件或部署。原配置将保存在：\n{damaged}"))
+            if (!confirm($"Cannot read the library. Restore the previous save ({File.GetLastWriteTime(backup):yyyy-MM-dd HH:mm})?\nOnly the library and profiles will be restored. Mod files and deployment will stay unchanged. The damaged file will be kept at\n{damaged}"))
                 throw new OperationCanceledException();
             var temp = path + "." + Guid.NewGuid().ToString("N") + ".restore";
             File.Copy(LocalFiles.CheckPath(backup), temp);
@@ -296,7 +296,7 @@ namespace Hd2Mod
         internal void SetArchiveRoot(string folder)
         {
             var selected = LocalFiles.LocalPath(folder);
-            if (!Directory.Exists(selected)) throw new DirectoryNotFoundException("找不到选中的 MOD 库目录。");
+            if (!Directory.Exists(selected)) throw new DirectoryNotFoundException("Library folder not found.");
             folder = CheckArchiveRoot(LocalFiles.ResolveSourceDirectory(selected), Game);
             var previous = ArchiveRoot;
             ArchiveRoot = folder;
@@ -306,10 +306,10 @@ namespace Hd2Mod
 
         internal void RenameMod(Mod mod, string name)
         {
-            if (!Mods.Contains(mod)) throw new IOException("这个 MOD 已不在列表中。");
+            if (!Mods.Contains(mod)) throw new IOException("This mod is no longer listed.");
             name = name?.Trim();
             if (string.IsNullOrEmpty(name) || name.Any(char.IsControl))
-                throw new ArgumentException("请输入可显示的 MOD 名称。");
+                throw new ArgumentException("Enter a valid display name.");
             var previous = mod.Name;
             if (name == previous) return;
             mod.Name = name;
@@ -345,12 +345,12 @@ namespace Hd2Mod
             var root = LocalFiles.CheckPath(folder);
             if (new DirectoryInfo(root).Parent == null || ModDeletion.ContainsPath(root, Home) ||
                 TagNames.Equals(Path.GetFileName(root), CustomRecycleFolder))
-                throw new IOException("请选择一个独立的文件夹作为 MOD 库。");
+                throw new IOException("Choose a dedicated library folder.");
             if (!string.IsNullOrEmpty(game) &&
                 (ModDeletion.ContainsPath(game, root) || ModDeletion.ContainsPath(root, game)))
-                throw new IOException("MOD 库不能和游戏目录重叠。");
+                throw new IOException("The library and game folders cannot overlap.");
             if (Mods.Any(mod => !mod.LooseOnly && ModDeletion.ContainsPath(mod.Path, root)))
-                throw new IOException("MOD 库不能设在某个 MOD 的源文件夹内。");
+                throw new IOException("The library cannot be inside a mod source folder.");
             return root;
         }
 
@@ -368,7 +368,7 @@ namespace Hd2Mod
         private static Mod DecodeMod(Dictionary<string, object> m)
         {
             var path = Json.Str(m, "path");
-            if (string.IsNullOrWhiteSpace(path)) throw new FormatException("MOD 缺少本地路径。");
+            if (string.IsNullOrWhiteSpace(path)) throw new FormatException("Missing local mod path.");
             var mod = new Mod
             {
                 Note = Json.Str(m, "note") ?? "",
@@ -402,7 +402,7 @@ namespace Hd2Mod
         public string AddTag(string value)
         {
             var tag = value?.Trim();
-            if (string.IsNullOrEmpty(tag)) throw new ArgumentException("请输入标签名称。");
+            if (string.IsNullOrEmpty(tag)) throw new ArgumentException("Enter a tag name.");
             var existing = Tags.Find(t => TagNames.Equals(t, tag));
             if (existing != null) return existing;
             Tags.Add(tag);
@@ -419,11 +419,11 @@ namespace Hd2Mod
         public string RenameTag(string current, string value)
         {
             var index = Tags.FindIndex(t => TagNames.Equals(t, current));
-            if (index < 0) throw new ArgumentException("请选择要重命名的标签。");
+            if (index < 0) throw new ArgumentException("Select a tag to rename.");
             var replacement = value?.Trim();
-            if (string.IsNullOrEmpty(replacement)) throw new ArgumentException("请输入标签名称。");
+            if (string.IsNullOrEmpty(replacement)) throw new ArgumentException("Enter a tag name.");
             if (Tags.Any(t => !TagNames.Equals(t, current) && TagNames.Equals(t, replacement)))
-                throw new ArgumentException("已存在同名标签。");
+                throw new ArgumentException("Tag already exists.");
             Tags[index] = replacement;
             foreach (var mod in Mods)
             {
@@ -447,7 +447,7 @@ namespace Hd2Mod
             var rawMods = Json.List(saved, "mods").OfType<Dictionary<string, object>>();
             foreach (var entry in rawMods)
             {
-                var name = Json.Str(entry, "name") ?? "(未命名 MOD)";
+                var name = Json.Str(entry, "name") ?? "(Unnamed mod)";
                 try
                 {
                     var m = DecodeMod(entry);
@@ -470,7 +470,7 @@ namespace Hd2Mod
             var saved = LocalFiles.Read(path);
             if (saved.ContainsKey("modsLibrary")) return ImportArsenal(saved, skipped);
             if (saved.ContainsKey("mods")) return ImportLibrary(path, skipped);
-            throw new FormatException("无法识别的 MOD 管理器库。支持至简/Quick Deploy library.json 和 HD2 Arsenal hd2a_data.json。");
+            throw new FormatException("Unsupported library. Select a Zhijian or Quick Deploy library.json or an HD2 Arsenal hd2a_data.json.");
         }
 
         private int ImportArsenal(Dictionary<string, object> saved, List<string> skipped)
@@ -478,11 +478,11 @@ namespace Hd2Mod
             var added = 0;
             foreach (var entry in Json.List(saved, "modsLibrary").OfType<Dictionary<string, object>>())
             {
-                var name = Json.Str(entry, "label") ?? Json.Str(entry, "name") ?? "(未命名 MOD)";
+                var name = Json.Str(entry, "label") ?? Json.Str(entry, "name") ?? "(Unnamed mod)";
                 try
                 {
                     var path = Json.Str(entry, "path");
-                    if (string.IsNullOrWhiteSpace(path)) throw new FormatException("MOD 缺少本地路径。");
+                    if (string.IsNullOrWhiteSpace(path)) throw new FormatException("Missing local mod path.");
                     var options = new List<OptionChoice>();
                     var layout = new List<ManifestOption>();
                     ReadArsenalOptions(entry, options, layout);
@@ -545,7 +545,7 @@ namespace Hd2Mod
                 if (tags != null) SetTags(existing, existing.Tags.Concat(tags));
                 return false;
             }
-            if (!Directory.Exists(path)) throw new DirectoryNotFoundException("找不到 MOD 文件夹。");
+            if (!Directory.Exists(path)) throw new DirectoryNotFoundException("Mod folder not found.");
             var m = new Mod { Path = path, LooseOnly = looseOnly, Options = options ?? new List<OptionChoice>(),
                 Layout = layout ?? new List<ManifestOption>() };
             var manifest = LocalFiles.ReadModManifest(m);
@@ -553,7 +553,7 @@ namespace Hd2Mod
             var possible = new List<string>();
             if (!looseOnly) Deploy.Walk(path, possible);
             if (looseOnly ? !Deploy.HasPatch(path) : possible.Count == 0)
-                throw new IOException("未找到可部署的本地补丁。");
+                throw new IOException("No deployable patches found.");
             if (tags != null) SetTags(m, tags);
             Mods.Add(m);
             return true;
@@ -562,7 +562,7 @@ namespace Hd2Mod
         public int SyncFolder(string root, List<string> skipped)
         {
             root = LocalFiles.ResolveSourceDirectory(root);
-            if (!Directory.Exists(root)) throw new DirectoryNotFoundException("找不到所选文件夹。");
+            if (!Directory.Exists(root)) throw new DirectoryNotFoundException("Selected folder not found.");
             if (LocalFiles.HasManifestOrRestriction(root))
                 return Add(root) ? 1 : 0;
             var count = Deploy.HasPatch(root) && Add(root, true) ? 1 : 0;
@@ -590,7 +590,7 @@ namespace Hd2Mod
             if (extension.Equals(".rar", StringComparison.OrdinalIgnoreCase) ||
                 extension.Equals(".7z", StringComparison.OrdinalIgnoreCase))
                 return ImportForeignArchive(path, password);
-            throw new FormatException("只支持 ZIP、RAR、7Z 压缩包。");
+            throw new FormatException("Only ZIP, RAR and 7Z archives are supported.");
         }
 
         public bool ImportZip(string path)
@@ -641,7 +641,7 @@ namespace Hd2Mod
                 start.Arguments = "x -y -bd -sccUTF-8" + passwordArg + " -o\"" + destination + "\" \"" + path + "\"";
                 using (var process = Process.Start(start))
                 {
-                    if (process == null) throw new IOException("无法启动 7-Zip。");
+                    if (process == null) throw new IOException("Could not start 7-Zip.");
                     var error = process.StandardError.ReadToEnd();
                     process.StandardOutput.ReadToEnd();
                     process.WaitForExit();
@@ -649,9 +649,9 @@ namespace Hd2Mod
                     {
                         if (LooksLikePasswordFailure(error))
                             throw new ArchivePasswordRequiredException(
-                                string.IsNullOrEmpty(password) ? "压缩包需要密码。" : "压缩包密码错误。",
+                                string.IsNullOrEmpty(password) ? "Password required." : "Incorrect archive password.",
                                 !string.IsNullOrEmpty(password));
-                        throw new IOException("7-Zip 解压失败：" + LastLine(error));
+                        throw new IOException("7-Zip extraction failed · " + LastLine(error));
                     }
                 }
                 return AddExtractedArchive(destination, path);
@@ -745,9 +745,9 @@ namespace Hd2Mod
 
         private static string LastLine(string text)
         {
-            if (string.IsNullOrWhiteSpace(text)) return "未知错误";
+            if (string.IsNullOrWhiteSpace(text)) return "Unknown error";
             var lines = text.Trim().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-            return lines.Length == 0 ? "未知错误" : lines[lines.Length - 1];
+            return lines.Length == 0 ? "Unknown error" : lines[lines.Length - 1];
         }
     }
 }

@@ -31,7 +31,7 @@ namespace Hd2Mod
             var legacy = LocalFiles.CheckPath(Path.Combine(data, LegacyWorkspaceName));
             if (!Directory.Exists(legacy)) return workspace;
             if (Directory.Exists(workspace))
-                throw new IOException("游戏目录存在两份部署工作区，请核对旧账本与当前账本。");
+                throw new IOException("Two deployment workspaces found. Check the old and current records before continuing.");
             return legacy;
         }
     }

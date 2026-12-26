@@ -48,7 +48,7 @@ namespace QuickDeploy
 
             Interlocked.Exchange(ref pending, null);
             Artwork.Source = frames[0];
-            Heading.Text = "正在部署 MOD";
+            Heading.Text = "Deploying mods";
             Detail.Text = "";
             ErrorText.Text = "";
             ErrorPanel.Visibility = Visibility.Collapsed;
@@ -73,9 +73,9 @@ namespace QuickDeploy
             Bar.IsIndeterminate = false;
             if (error == null)
             {
-                Heading.Text = "部署完成";
-                PhaseLabel.Text = count == 0 ? "已更新部署归属记录" : $"已完成 {count} 项文件变更";
-                Detail.Text = $"耗时 {elapsed.Elapsed.TotalSeconds:0.0} 秒";
+                Heading.Text = "Deployment complete";
+                PhaseLabel.Text = count == 0 ? "Deployment record updated" : $"{count} file changes applied";
+                Detail.Text = $"{elapsed.Elapsed.TotalSeconds:0.0} s elapsed";
                 Percentage.Text = "100%";
                 Bar.Value = 100;
                 Bar.SetResourceReference(ForegroundProperty, "Green");
@@ -84,7 +84,7 @@ namespace QuickDeploy
             }
             else
             {
-                Heading.Text = "部署失败";
+                Heading.Text = "Deployment failed";
                 PhaseLabel.Text = "";
                 Detail.Text = "";
                 Percentage.Text = "";
@@ -120,10 +120,10 @@ namespace QuickDeploy
         {
             switch (progress.Phase)
             {
-                case DeploymentPhase.Verify: PhaseLabel.Text = "复核游戏目录和 MOD 文件"; break;
-                case DeploymentPhase.Prepare: PhaseLabel.Text = "准备补丁与硬链接"; break;
-                case DeploymentPhase.ApplyFiles: PhaseLabel.Text = "应用文件变更"; break;
-                case DeploymentPhase.Commit: PhaseLabel.Text = "保存部署记录"; break;
+                case DeploymentPhase.Verify: PhaseLabel.Text = "Checking game and mod files"; break;
+                case DeploymentPhase.Prepare: PhaseLabel.Text = "Preparing patches and hard links"; break;
+                case DeploymentPhase.ApplyFiles: PhaseLabel.Text = "Applying changes"; break;
+                case DeploymentPhase.Commit: PhaseLabel.Text = "Saving deployment record"; break;
             }
             Bar.IsIndeterminate = progress.TotalSteps == 0;
             if (progress.TotalSteps > 0)
@@ -133,7 +133,7 @@ namespace QuickDeploy
                 Percentage.Text = $"{percent}%";
             }
             else Percentage.Text = "";
-            Detail.Text = progress.TotalFiles == 0 ? "" : $"{progress.ProcessedFiles} / {progress.TotalFiles} 个文件" +
+            Detail.Text = progress.TotalFiles == 0 ? "" : $"{progress.ProcessedFiles} / {progress.TotalFiles} files" +
                 (string.IsNullOrEmpty(progress.Item) ? "" : " · " + progress.Item);
             Detail.ToolTip = progress.Item;
         }

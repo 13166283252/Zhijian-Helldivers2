@@ -29,13 +29,13 @@ namespace Hd2Mod
             {
                 if (Library.TagNames.Equals(Path.GetDirectoryName(source), targetRoot)) continue;
                 if (!Directory.Exists(source))
-                    throw new DirectoryNotFoundException("找不到待迁移的 MOD 目录 · " + source);
+                    throw new DirectoryNotFoundException("Source folder not found · " + source);
                 if (ModDeletion.ContainsPath(source, targetRoot) ||
                     sources.Any(other => !Library.TagNames.Equals(other, source) && Overlaps(other, source)) ||
                     library.Mods.Any(mod => !Library.TagNames.Equals(mod.Path, source) && ModDeletion.ContainsPath(mod.Path, source)))
-                    throw new IOException("有其他库或 MOD 引用整个迁移目录 · " + source);
+                    throw new IOException("A library or another mod uses this entire folder · " + source);
                 if (!string.IsNullOrEmpty(library.Game) && Overlaps(source, library.Game))
-                    throw new IOException("原 MOD 目录与游戏目录重叠 · " + source);
+                    throw new IOException("Source folder overlaps the game folder · " + source);
 
                 var name = Path.GetFileName(source);
                 var target = LocalFiles.Inside(targetRoot, name);
@@ -67,14 +67,14 @@ namespace Hd2Mod
                     if (!Library.TagNames.Equals(Path.GetDirectoryName(move.Target), root) ||
                         File.Exists(move.Target) || Directory.Exists(move.Target) ||
                         move.Mods.Any(mod => !library.Mods.Contains(mod) || !ModDeletion.ContainsPath(move.Source, mod.Path)))
-                        throw new IOException("迁移路径已变化，请重新预览。");
+                        throw new IOException("Migration paths changed. Preview again.");
                     var copy = LocalFiles.Inside(stage, Path.GetFileName(move.Target));
                     prepared.Add((move, copy, CopyTree(move.Source, copy)));
                 }
                 foreach (var item in prepared)
                 {
                     if (!Matches(item.Move.Source, item.Files))
-                        throw new IOException("MOD 源文件在复制期间变化 · " + item.Move.Source);
+                        throw new IOException("Source changed while copying · " + item.Move.Source);
                     Directory.Move(item.Copy, item.Move.Target);
                     published.Add(item.Move.Target);
                 }
@@ -93,7 +93,7 @@ namespace Hd2Mod
                 foreach (var pair in oldPaths)
                     (pair.Key.Path, pair.Key.ManagedArchive, pair.Key.ManagedArchiveRoot, pair.Key.PreviousPaths) = pair.Value;
                 if (published.Count > 0)
-                    throw new IOException("迁移未提交。旧目录仍可用，已完成的副本留在 · " + string.Join("、", published), error);
+                    throw new IOException("Migration cancelled. Original folders are intact. Completed copies remain at " + string.Join("、", published), error);
                 throw;
             }
             finally
@@ -128,11 +128,11 @@ namespace Hd2Mod
             if (!string.IsNullOrEmpty(mod.ManagedArchive))
             {
                 if (Path.GetFileName(mod.ManagedArchive) != mod.ManagedArchive)
-                    throw new IOException("MOD 库记录中的文件夹名无效 · " + mod.Name);
+                    throw new IOException("Invalid folder name in library · " + mod.Name);
                 var root = library.CheckArchiveRoot(mod.ManagedArchiveRoot ?? library.DefaultArchiveRoot, library.Game);
                 var source = LocalFiles.Inside(root, mod.ManagedArchive);
                 if (Library.TagNames.Equals(root, source) || !ModDeletion.ContainsPath(source, mod.Path))
-                    throw new IOException("MOD 源路径不在登记的解压目录内 · " + mod.Name);
+                    throw new IOException("Source is outside its registered extraction folder · " + mod.Name);
                 return source;
             }
             var prefix = library.DefaultArchiveRoot + "\\";
@@ -180,7 +180,7 @@ namespace Hd2Mod
                 }
                 var digest = LocalFiles.Hash(from);
                 if (digest == null || LocalFiles.Hash(to) != digest)
-                    throw new IOException("复制校验失败 · " + from);
+                    throw new IOException("Copy verification failed · " + from);
                 files.Add(entry.Relative, digest);
             }
             return files;
@@ -205,7 +205,7 @@ namespace Hd2Mod
             {
                 var path = LocalFiles.Inside(root, entry.Key);
                 if (LocalFiles.Hash(path) != entry.Value)
-                    throw new IOException("原文件在清理期间变化 · " + path);
+                    throw new IOException("Original file changed during cleanup · " + path);
                 File.Delete(path);
             }
             foreach (var directory in expected.Where(entry => entry.Value == null).OrderByDescending(entry => entry.Key.Length))

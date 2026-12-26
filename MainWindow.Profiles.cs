@@ -15,33 +15,33 @@ namespace QuickDeploy
         {
             var button = (Button)sender;
             var menu = new ContextMenu { MaxHeight = 490 };
-            var save = new MenuItem { Header = "保存当前方案…" };
+            var save = new MenuItem { Header = "Save current profile…" };
             save.Click += (s, args) =>
             {
                 var input = new TextBox { MaxLength = 48, VerticalAlignment = VerticalAlignment.Center };
                 input.Loaded += (_, a) => input.Focus();
-                if (!Dialog("保存方案", "输入方案名，保存顺序、启停、安装选项与 Lua 加载器。", input, "保存", height: 230)) return;
+                if (!Dialog("Save profile", "Save the current order, enabled mods, install options and Lua loader under a profile name.", input, "Save", height: 265)) return;
                 var name = input.Text.Trim();
-                if (library.Presets.ContainsKey(name) && MessageBox.Show(this, $"覆盖「{name}」？", "保存方案",
+                if (library.Presets.ContainsKey(name) && MessageBox.Show(this, $"Overwrite “{name}”?", "Save profile",
                     MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
-                ProfileAction(() => { library.StorePreset(name); return $"已保存「{name}」"; });
+                ProfileAction(() => { library.StorePreset(name); return $"Saved “{name}”"; });
             };
             menu.Items.Add(save);
             if (library.Presets.Count > 0) menu.Items.Add(new Separator());
             foreach (var name in library.Presets.Keys.OrderBy(n => n))
             {
-                var item = new MenuItem { Header = new TextBlock { Text = name } };
-                var load = new MenuItem { Header = "载入方案" };
+                var item = new MenuItem { Header = new TextBlock { Text = name == Library.UndoName ? "Before last switch" : name } };
+                var load = new MenuItem { Header = "Load profile" };
                 load.Click += (s, args) => ProfileAction(() => library.LoadPreset(name));
                 item.Items.Add(load);
                 if (name != Library.UndoName)
                 {
-                    var delete = new MenuItem { Header = "删除方案…" };
+                    var delete = new MenuItem { Header = "Delete profile…" };
                     delete.Click += (s, args) =>
                     {
-                        if (MessageBox.Show(this, $"删除方案「{name}」？MOD 和当前配置会保留。", "删除方案",
+                        if (MessageBox.Show(this, $"Delete “{name}”? Mods and current settings will stay unchanged.", "Delete profile",
                             MessageBoxButton.OKCancel) == MessageBoxResult.OK)
-                            ProfileAction(() => { library.StorePreset(name, true); return $"已删除方案「{name}」"; });
+                            ProfileAction(() => { library.StorePreset(name, true); return $"Deleted profile “{name}”"; });
                     };
                     item.Items.Add(delete);
                 }
@@ -62,13 +62,13 @@ namespace QuickDeploy
         private void SelectionCountChanged(object sender, SelectionChangedEventArgs e)
         {
             if (BatchButton != null && Rows != null)
-                BatchButton.Content = Rows.SelectedItems.Count > 1 ? $"批量 ({Rows.SelectedItems.Count}) ▾" : "批量 ▾";
+                BatchButton.Content = Rows.SelectedItems.Count > 1 ? $"Batch ({Rows.SelectedItems.Count}) ▾" : "Batch ▾";
         }
 
         private bool batchMenu;
         private void OpenBatch(object sender, RoutedEventArgs e)
         {
-            if (Rows.SelectedItems.Count == 0) { message = "按住 Ctrl 或 Shift 选择多个 MOD。"; Refresh(); return; }
+            if (Rows.SelectedItems.Count == 0) { message = "Use Ctrl or Shift to select multiple mods."; Refresh(); return; }
             batchMenu = true;
             Rows.ContextMenu.PlacementTarget = (Button)sender;
             Rows.ContextMenu.Placement = PlacementMode.Bottom;
@@ -87,9 +87,9 @@ namespace QuickDeploy
         private void RunBatch(string operation)
         {
             var mods = Selection();
-            if (operation == "remove" && !ShowPaths("移除所选 MOD", $"仅移除 {mods.Count} 个列表项，保留源文件和游戏文件。",
+            if (operation == "remove" && !ShowPaths("Remove selected mods", $"Remove {mods.Count} entries from the list only. Source and game files will stay intact.",
                 mods.Select(m => m.Name), true)) return;
-            ProfileAction(() => { library.Batch(mods, operation); return $"已处理 {mods.Count} 个 MOD · 请预览部署"; });
+            ProfileAction(() => { library.Batch(mods, operation); return $"Updated {mods.Count} mods · Preview deployment to apply changes"; });
         }
 
         private void BatchEnable(object sender, RoutedEventArgs e) => RunBatch("on");
@@ -101,29 +101,29 @@ namespace QuickDeploy
         private async void BatchShare(object sender, RoutedEventArgs e)
         {
             var mods = Selection();
-            var folder = PickFolder("选择分享目录，每个 MOD 生成一个 ZIP", allowNew: true);
+            var folder = PickFolder("Choose an output folder for individual ZIP files", allowNew: true);
             if (folder == null) return;
             await RunAsync(() =>
             {
-                var dir = LocalFiles.Inside(folder, "至简分享-" + Guid.NewGuid().ToString("N").Substring(0, 8));
-                if (mods.Any(m => ModDeletion.ContainsPath(m.Path, dir))) throw new IOException("请选择 MOD 目录外的位置。");
+                var dir = LocalFiles.Inside(folder, "Zhijian-Share-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+                if (mods.Any(m => ModDeletion.ContainsPath(m.Path, dir))) throw new IOException("Choose a location outside the mod folders.");
                 Directory.CreateDirectory(dir);
                 return ProcessBatch(mods, (m, i) => ModShare.Export(m,
-                    Path.Combine(dir, $"{i:D3}-{Library.SafeFolderName(m.Name)}.zip"), null), "导出", dir);
+                    Path.Combine(dir, $"{i:D3}-{Library.SafeFolderName(m.Name)}.zip"), null), "Exported", dir);
             });
         }
 
         private async void BatchRecycle(object sender, RoutedEventArgs e)
         {
             var mods = Selection();
-            if (!ShowPaths("回收本地副本", "仅回收至简解压且已卸载的副本。外部目录和已部署项会跳过。",
+            if (!ShowPaths("Recycle local copies", "Only uninstalled copies extracted by Zhijian will be recycled. External folders and deployed mods will be skipped.",
                 mods.Select(m => m.Name), true)) return;
             await RunAsync(() => ProcessBatch(mods, (m, i) =>
             {
-                if (string.IsNullOrEmpty(m.ManagedArchive)) throw new IOException("外部目录");
+                if (string.IsNullOrEmpty(m.ManagedArchive)) throw new IOException("External folder");
                 ModDeletion.ReviewDiskDeletion(library, m);
                 ModDeletion.ArchiveCopy(library, m);
-            }, "回收", null));
+            }, "Recycled", null));
         }
 
         private string ProcessBatch(List<Mod> mods, Action<Mod, int> action, string verb, string path)
@@ -134,8 +134,8 @@ namespace QuickDeploy
                 try { action(mods[i], i + 1); }
                 catch (Exception error) { skipped.Add(mods[i].Name + " · " + error.Message); }
             }
-            var result = $"{verb} {mods.Count - skipped.Count} 个 · 跳过 {skipped.Count} 个" + (path == null ? "" : " · " + path);
-            if (skipped.Count > 0) Dispatcher.Invoke(() => ShowPaths("批量处理结果", result, skipped, false));
+            var result = $"{verb} {mods.Count - skipped.Count} · Skipped {skipped.Count}" + (path == null ? "" : " · " + path);
+            if (skipped.Count > 0) Dispatcher.Invoke(() => ShowPaths("Batch results", result, skipped, false));
             return result;
         }
 
@@ -144,8 +144,8 @@ namespace QuickDeploy
             var old = library.MatchUpdate(incoming);
             if (old == null) return false;
             var replace = Dispatcher.Invoke(() => MessageBox.Show(this,
-                $"检测到相同的 MOD 标识。请核对版本。\n\n原条目：{old.Name}\n导入包：{incoming.Name}\n\n是否更新原条目并保留顺序、启停、标签和兼容选项？\n旧文件保留在 {old.Path}\n选择「否」将作为独立 MOD 导入。",
-                "更新 MOD", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No));
+                $"Matching mod ID found. Check the versions before updating.\n\nCurrent entry: {old.Name}\nNew archive: {incoming.Name}\n\nUpdate this entry and keep its order, enabled state, tags and compatible options?\nOld files will remain at {old.Path}\nChoose No to import separately.",
+                "Update mod", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No));
             if (replace != MessageBoxResult.Yes) return false;
             library.ReplaceVersion(old, incoming);
             return true;

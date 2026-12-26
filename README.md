@@ -1,107 +1,49 @@
-<img src="logo-hd2.png" width="88" align="right" alt="至简">
+# Zhijian HD2 Mod Manager · English Edition 1.0.0
 
-# 至简 · HELLDIVERS 2 MOD 管理器
+An unofficial, offline Windows desktop app for managing HELLDIVERS 2 patch mods. The manager does not download mods or include game files.
 
-适用于 Windows 的非官方离线 MOD 管理器，界面为简体中文。管理本地补丁、切换配置方案，在写入游戏目录前查看文件变更与资源冲突。
+## Start here
 
-**[下载 Windows x64 版](https://github.com/13166283252/Zhijian-Helldivers2/releases/latest)** · [使用说明](#快速开始) · [反馈问题](https://github.com/13166283252/Zhijian-Helldivers2/issues)
+1. Close HELLDIVERS 2 and any other mod manager. If another manager deployed patches, use that manager to remove its own deployment first.
+2. Extract the entire ZIP to a writable folder outside the game and your mod library. Keep ZhijianModManager.exe.config next to ZhijianModManager.exe. Run the EXE directly.
+3. Check the path below the title. Select game folder should point to the folder containing bin\helldivers2.exe and data.
+4. Choose Import to add archives or one mod folder. Use Sync folder to scan a collection of extracted mods. Sync adds references to those folders, so leave the source files in place.
+5. Enable the mods you want. Right-click for install options, order, notes, tags or covers. Use Tools to review conflicts and check known Lua dependencies.
+6. Select Preview deployment. Read the proposed file changes and warnings before confirming. Use Tools > Launch game when finished.
 
-Windows 10 / 11 x64 · .NET Framework 4.8 · 游戏盘需支持硬链接，建议 NTFS。导入 RAR 和 7Z 需要本机安装 7-Zip。
+## Requirements
 
-在 Releases 的 Assets 中选择名称含 Windows-x64 的 ZIP，解压后运行 **ZhijianModManager.exe**。GitHub 自动生成的 Source code 压缩包仅供开发者使用。
+- Windows 10 or 11 x64 with .NET Framework 4.8 or later and the Steam version of HELLDIVERS 2.
+- A game drive that supports hard links, preferably NTFS. The source library can be on a different local drive. Allow space on the game drive for a cache of unique patch files.
+- ZIP works without additional software. For RAR and 7Z, install 7-Zip in its default Program Files location. Some mods have additional requirements specified by their authors.
 
-## 功能一览
+## Library and profiles
 
-| 功能 | 用途 |
-| --- | --- |
-| 硬链接与增量部署 | 复用游戏盘缓存，预览新增、替换、移除和修复操作 |
-| 方案与排序 | 切换启停状态、加载顺序、安装选项及 Lua 加载器 |
-| 资源检查 | 区分重复资源、资源覆盖和脚本冲突，提示已知 Lua 前置 |
-| 本地管理 | 批量操作、迁移 MOD 库、备份配置、导出分享包 |
-| 外观 | 三套配色、紧凑列表、封面、悬停预览和备注搜索 |
+The English and Chinese builds use the same settings, mod list, profiles and deployment records. Close one before opening the other. The default settings folder is %LOCALAPPDATA%\至简MOD管理器. Older installs may use HD2ModQuickDeployOffline instead. Back up this folder and any external mod folders before upgrading.
 
-> 本项目与游戏开发商及发行商无隶属关系。冲突检查不能保证游戏内兼容性。反馈问题时请隐藏个人路径、账号和其他隐私信息。
+Profiles save enabled states, order, install choices and the designated loader. Loading a profile does not change game files until you deploy. Mods added since a profile was saved are disabled when you load it. Before last switch restores the previous list settings. Profiles share notes, covers and source files.
 
-## 快速开始
+Enable all and Disable all affect the visible list. Ctrl-click or Shift-click to select specific mods for Batch actions. Drag individual entries to change the order. Use Tools > Set library folder for future imports, then Move existing mods to this library to migrate managed copies.
 
-1. 退出旧版，解压后运行 ZhijianModManager.exe。已有用户直接沿用原配置，无需重新导入。
-2. 核对游戏目录，再导入压缩包或同步已解压的 MOD 文件夹。
-3. 打开启用开关，按需调整安装选项和顺序。切换方案或修改列表不会直接部署。
-4. 退出游戏，点击「预览部署」，核对文件、覆盖关系和前置提示后确认。完成后从「工具」启动游戏。
-5. 卸载游戏内补丁用「卸载已部署」，源文件和列表配置会保留。不要同时用多个管理器写入同一游戏目录。
+## Removing mods and recovering
 
-## 1.0.0 稳定性改进
+- Uninstall removes one deployed mod immediately and retains its library files. Remove deployed mods previews removal of all managed patches while keeping your library settings.
+- Remove from list only removes the entry. Recycle local copy moves a managed extraction into a recovery folder. Permanently delete mod files deletes the entire selected source folder, including unrelated files inside it. Check the path carefully.
+- Before removing the manager, remove its deployed mods. Exit the app and delete the extracted program folder. Keep your library if you plan to return.
+- If a deployment is interrupted, close the game and choose Preview deployment to review recovery. Keep the game's data\.zhijian workspace intact. If external changes are reported, inspect Tools > View external patches before proceeding.
+- The previous library save is kept as library.json.previous. This is a settings backup only.
 
-保存列表时保留上一版 library.json.previous。若启动时发现列表损坏且有有效备份，确认后可恢复，原损坏文件会另外保留。配置备份不包含 MOD 文件和部署账本。导入、部署等操作进行时请等待完成后再关窗口。若部署时启动游戏导致操作中断，请退出游戏，重新打开「预览部署」恢复。
+## Limits
 
-单项启停可复用已分析的资源，并重新判断依赖。手动修改 MOD 文件后可在「工具」中重新核对部署状态。预览部署仍重新读取当前方案。
+Conflict reports compare readable resources in selected mod patches. They cannot predict every in-game interaction. Automatic categories are estimates. Lua checks look for known MDL3 and HD2 Data Hub components and do not verify versions. Follow each author's instructions. Use only mods you trust.
 
-## 列表、外观与方案
+The app interface is English. Author-supplied names, options and descriptions, user tags, existing notes and native Windows dialogs may use other languages.
 
-「外观」可分别开关紧凑列表、悬停放大封面和部署动画。设置独立于配色。部署结果显示实际文件变更数和执行耗时，不包含等待确认的时间。
+## Source and credits
 
-右键 MOD 可编辑备注、设置本地封面或恢复自带封面。备注可搜索，封面复制到当前配置目录 covers，原图不受影响。备注和自定义封面在方案之间共用，更新 MOD 时保留，不会主动加入分享 ZIP。
+English edition based on Zhijian HD2 1.0.0 and Quick Deploy offline 0.27.0 (upstream commit 5dcad06155ad76a0ec81f4b2557ab3b94b3d8d38). See LICENSE for the MIT code license and upstream copyright notice. Artwork, icons, animation and game trademarks belong to their respective owners. No independent rights to third-party assets are granted here.
 
-「标签」可按当前安装选项中的资源类型筛选，包含 Lua、加载器、Data Hub、贴图材质、模型骨骼、动画、粒子特效、音频和文本等。武器、护甲、界面、音乐及语音是根据清单名称或目录名推断的用途，可能误判。右键「编辑标签」可关闭该项自动分类并添加自定义标签。Lua 标识和检查提示会保留。
+Project and issue tracker: https://github.com/13166283252/Zhijian-Helldivers2
+For a bug report, include the English build version, Windows version, steps and exact error. Redact account details and personal paths.
 
-「工具 → 检查 Lua 前置」检查当前启用项。根据中英文说明中的明确声明、已知脚本标识和实际安装选项检查 MDL3 和 HD2 Data Hub，不执行脚本，不验证具体版本，不检查游戏目录外的其他管理器。红色「需检查」可悬停查看或按标签筛选，预览部署也会提示。未知或未声明依赖可能无法识别。
-
-「方案 → 保存当前方案」保存启停、顺序、安装选项与 Lua 加载器。选择方案名可载入或删除。载入前自动保留「上次切换前」，新增条目放在末尾并停用，已移除条目跳过。所有方案共用文件、标签和名称。修改后用同名保存覆盖。切换不会直接写入游戏。
-
-按 Ctrl 或 Shift 多选后点「批量」或右键。支持启停、置顶置底、分别生成 ZIP、仅移除列表项和回收已卸载的托管副本。置顶置底保留相对顺序。批量回收跳过外部目录和已部署项。
-
-导入 ZIP、RAR、7Z 时，如 manifest.json 的非空 GUID 唯一匹配已有条目，可确认更新或独立导入。请核对版本，程序不比较新旧。更新继承自定义名称、顺序、启停、标签和同名选项，旧文件保留在原目录。更新及切换方案后请预览部署。
-
-「工具 → 检查已启用 MOD 冲突」按当前选项检查资源重叠，区分重复资源、资源覆盖、Lua 脚本覆盖和加载器冲突。检测范围为当前启用的本地补丁，无法预测脚本运行时行为。箭头表示计划部署顺序。
-
-「预览部署」可修复被同内容独立副本替换的硬链接。要求原缓存标识、账本、来源路径和内容吻合，需确认后才执行。若另一个管理器仍在使用该文件，请取消。卸载不会自动接管外部文件。
-
-自动识别当前安装选项中补丁内的 Lua 资源，支持按 Lua 筛选。自动标签不写入手动标签，也不改变加载器选择。
-
-右上角「外观」可在浅色、深色和绝地潜兵之间切换。外观保存在至简配置目录，重开时自动恢复。浅色主题的窗口标识和图标使用艾莉西亚，深色主题使用星流，绝地潜兵主题使用黑黄配色和专属看板。资源管理器中的 EXE 图标使用默认浅色主题的艾莉西亚。
-
-默认确认部署后会显示鸣依 Q 版加载动画。进度按实际准备、应用的文件和归属记录提交计算。成功后短暂显示完成结果，失败时保留错误提示供查看。
-
-Windows 10 / 11 x64，使用 .NET Framework 4.8 或更新版本。解压运行 ZhijianModManager.exe。基于 Quick Deploy 离线版，上游版本 0.27.0，提交 5dcad06155ad76a0ec81f4b2557ab3b94b3d8d38。许可证见 LICENSE。
-
-## 管理与部署
-
-1. 选择游戏目录。用「同步文件夹」或「导入」加载本地 MOD、压缩包、Arsenal 库或旧 Quick Deploy 库。RAR 和 7Z 导入需要本机安装 7-Zip。
-2. 在行尾菜单可以修改 MOD 的显示名称、编辑安装选项和标签，也可以移到完整列表的最顶端或最底端。改名只更新显示名称。列表开关和排序修改部署计划，确认预览后才会应用到游戏中。「冲突」标签会单独显示为红色。
-3. 用「预览部署」查看新增、替换、移除、旧副本改为硬链接和资源覆盖，确认后写入。Steam 安装还会核对当前构建。发现同档案外部补丁时，请用原管理器核对。「工具 → 查看外部补丁」可查看完整路径。
-4. 游戏退出后，点行尾「卸载」即可卸载该 MOD。若同档案后面还有至简已部署的补丁，程序会在同一次事务中把它们前移补位，保留它们的内容和加载顺序。其他待部署的启停、选项和排序变更仍留在计划里。卸载后该 MOD 会停用，库条目与源文件保留。需要全部卸载时，用底部「卸载已部署」。
-5. 「从列表移除」只保存列表变更。「回收至简本地副本」适用于本版从压缩包解压并登记的副本。回收目录可从「工具」打开。需要恢复时将相应目录移回 MOD 库，再重新导入。
-6. 「删除 MOD 和硬盘文件」会在确认完整路径后，永久删除该 MOD 文件夹并移除列表项。此操作可用于独立的外部 MOD 文件夹和至简的解压副本。存在共享引用或仍有已部署补丁时会停止，已部署的 MOD 请先卸载。
-
-## 自定义 MOD 库与打包分享
-
-- 「工具 → 设置 MOD 库位置」控制以后从 ZIP、RAR 和 7Z 解压导入的存放目录。「迁移已有 MOD 到当前库」会在预览确认后把至简解压的 MOD 搬入当前库，保留列表、启停、标签、安装选项和已部署归属。直接添加或同步的外部文件夹继续使用原始路径。
-- 迁移先复制和校验，再保存新路径，最后清理旧副本。遇到目标同名目录会另起名称。迁移期间源文件有变化，或清理遇到锁定文件时，程序会保留有关文件并显示其路径。
-- MOD 行内会显示包自带的缩略图。可点击缩略图或行尾的「图片预览」放大。有预览清单时优先使用清单，其次查找包内常见图片。
-- 行尾「⋯ → 打包分享」把该 MOD 的文件另存为 ZIP。原有安装选项清单和分支会随包保留，接收者可以直接用至简的「导入」打开。散装补丁条目只打包主补丁及其伴随文件。分享 ZIP 保存在你选择的位置，可自行发送。
-- 自定义库的回收副本放在原库根目录的 .zhijian-recycled 文件夹内。切换库位置后，旧副本仍可在各自的原库中找到。
-
-## 旧版账本与恢复
-
-- 默认配置目录为 %LOCALAPPDATA%\至简MOD管理器。旧版用户也可能沿用 HD2ModQuickDeployOffline 目录。已存在的旧部署工作区就地读取。
-- Steam 更新后，旧账本中仍完整吻合的文件可在确认后迁移到当前构建。旧 Steam 构建有未完成日志时，程序停止写入并保留日志和暂存文件。
-- 同构建的未完成事务可在部署入口复核后恢复。看到「需核对」时请打开部署预览查看具体原因。
-- 手动选择的非标准 Steam 路径会在预览中标为构建号不可核对。
-
-## 硬链接部署
-
-- 游戏目录里的补丁使用 Windows 硬链接。至简把所需的内容缓存到游戏盘的部署工作区，相同 SHA-256 的文件共享一份缓存。同盘和跨盘来源均通过该缓存部署，MOD 库本身保持独立。首次部署一种内容时需要读取源文件并写入缓存。
-- 游戏盘需支持硬链接，推荐 NTFS。游戏盘无法创建硬链接时会报错并停止本次部署。
-- 在 NTFS 上，文件标识、长度、创建时间、修改时间和变更时间全部吻合时，可以复用保存在至简配置目录的 SHA-256。此缓存独立于部署账本，缺失或失效后会重新计算。每次预览和确认会重新核对文件状态，确认时完整校验将被替换、移除或复用到新位置的游戏文件。
-- 普通部署遇到调序或补丁改号时，可直接复用已核验的游戏盘文件。即使其原有缓存入口丢失，也能从当前部署文件重建硬链接。
-- 旧版独立副本会在预览中标为「改为硬链接」，确认时核对已有文件的归属。已部署文件的内容和文件标识会一起核对。卸载时移除目标链接并回收本次操作后已没有引用的缓存。
-
-## 构建和仿真自测
-
-使用 Windows 上的 .NET SDK 和 .NET Framework 4.8 引用程序集。在源码目录执行 dotnet build QuickDeploy.csproj -c Release。输出在 bin\Release\net48。
-
-给 EXE 传入 --self-test 和一个已创建的空目录，等待进程结束，在自测目录查看 result.txt。自测使用生成的文件、配置和仿真游戏目录。覆盖跨部署缓存失效、独立于缓存入口的已部署文件复用、单个 MOD 卸载、外部文件保护、硬链接与恢复，并复测 135 个 MOD 批量部署与 WPF 列表筛选。
-
-## 项目与素材
-
-代码沿用 Quick Deploy 的 [MIT 许可证](LICENSE)，保留上游版权声明。游戏名称、角色插图、图标及加载动画的权利归各自权利人，本仓库不授予这些第三方素材的独立使用许可。素材署名或移除请求可通过 Issues 提交。
+Source package: build QuickDeploy.csproj on Windows using the .NET SDK and .NET Framework 4.8 reference assemblies. Run dotnet build QuickDeploy.csproj -c Release. Output is in bin\Release\net48. To run isolated tests, pass --self-test followed by the path to an existing empty local directory and inspect result.txt.

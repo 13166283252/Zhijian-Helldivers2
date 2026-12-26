@@ -108,8 +108,8 @@ namespace Hd2Mod
             public ulong Type, Id;
             public List<string> Mods = new List<string>();
             public bool Same;
-            public string Category => Same ? "重复资源" : Type != LuaType ? "资源覆盖" :
-                LoaderScripts.Contains(Id) ? "加载器冲突" : "Lua 脚本覆盖";
+            public string Category => Same ? "Identical" : Type != LuaType ? "Override" :
+                LoaderScripts.Contains(Id) ? "Loader conflict" : "Lua override";
             /// <summary>The library files that ship it (for which of them the game has now: DeployedWinner).</summary>
             public List<string> Sources = new List<string>();
         }

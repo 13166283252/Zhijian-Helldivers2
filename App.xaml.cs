@@ -20,7 +20,7 @@ namespace QuickDeploy
                 {
                     var selected = Hd2Mod.LocalFiles.CheckPath(e.Args[1]);
                     if (!Directory.Exists(selected) || Directory.GetFileSystemEntries(selected).Length != 0)
-                        throw new IOException("自测需要一个已创建的空目录。");
+                        throw new IOException("Select an existing empty folder for the self-test.");
                     root = selected;
                     if (e.Args[0] == "--self-test-interrupt")
                     {
@@ -41,9 +41,9 @@ namespace QuickDeploy
             try
             {
                 instance = new Mutex(true, "Local\\Zhijian-Mod-Manager", out ownsInstance);
-                if (!ownsInstance) { MessageBox.Show("离线版已打开。"); Shutdown(); return; }
+                if (!ownsInstance) { MessageBox.Show("Zhijian is already running."); Shutdown(); return; }
                 var home = Hd2Mod.AppPaths.PrepareHome();
-                Hd2Mod.Library.RecoverProfile(home, prompt => MessageBox.Show(prompt, "至简 · 恢复配置",
+                Hd2Mod.Library.RecoverProfile(home, prompt => MessageBox.Show(prompt, "Zhijian · Restore library",
                     MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes);
                 MainWindow = new MainWindow(home);
                 MainWindow.Show();
@@ -51,7 +51,7 @@ namespace QuickDeploy
             catch (OperationCanceledException) { Shutdown(); }
             catch (Exception error)
             {
-                MessageBox.Show(error.Message, "至简 · HD2 MOD 管理器");
+                MessageBox.Show(error.Message, "Zhijian · HD2 Mod Manager");
                 Shutdown(1);
             }
         }

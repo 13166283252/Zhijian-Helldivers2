@@ -28,7 +28,7 @@
           <TextBlock x:Name="PhaseLabel" Margin="0,7,0,0" FontSize="13"
                      Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
           <ProgressBar x:Name="Bar" Margin="0,16,0,0" Height="7" Maximum="100"
-                       Foreground="{DynamicResource Accent}" AutomationProperties.Name="部署进度">
+                       Foreground="{DynamicResource Accent}" AutomationProperties.Name="Deployment progress">
             <ProgressBar.Template>
               <ControlTemplate TargetType="ProgressBar">
                 <Grid ClipToBounds="True">
@@ -65,7 +65,7 @@
                         VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
             <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource ConflictInk}" FontSize="13"/>
           </ScrollViewer>
-          <Button x:Name="Dismiss" Content="关闭" Visibility="Collapsed" Click="DismissClicked"
+          <Button x:Name="Dismiss" Content="Close" Visibility="Collapsed" Click="DismissClicked"
                   Margin="0,12,0,0" HorizontalAlignment="Right"/>
         </StackPanel>
       </Grid>

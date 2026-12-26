@@ -15,7 +15,7 @@ namespace QuickDeploy
         {
             var button = (Button)sender;
             var menu = new ContextMenu { PlacementTarget = button, Placement = PlacementMode.Bottom, MaxHeight = 460 };
-            var manage = new MenuItem { Header = "管理标签…" };
+            var manage = new MenuItem { Header = "Manage tags…" };
             manage.Click += ManageTags;
             menu.Items.Add(manage);
             menu.Items.Add(new Separator());
@@ -30,11 +30,11 @@ namespace QuickDeploy
         {
             var item = new MenuItem
             {
-                Header = tag ?? "全部标签",
+                Header = tag == "冲突" ? "Conflict" : tag ?? "All tags",
                 IsCheckable = true,
                 IsChecked = Library.TagNames.Equals(tagFilter, tag),
             };
-            if (Library.TagNames.Equals(tag, "冲突")) item.SetResourceReference(MenuItem.ForegroundProperty, "ConflictInk");
+            if (tag == "冲突" || Library.TagNames.Equals(tag, "Conflict")) item.SetResourceReference(MenuItem.ForegroundProperty, "ConflictInk");
             item.Click += (sender, args) => { tagFilter = tag; Refresh(); };
             return item;
         }
@@ -44,31 +44,31 @@ namespace QuickDeploy
             if (!(Rows.SelectedItem is Mod mod)) return;
             var panel = new DockPanel();
             var add = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
-            add.Children.Add(new TextBlock { Text = "新标签（可选）", Margin = new Thickness(0, 0, 0, 5) });
+            add.Children.Add(new TextBlock { Text = "New tag (optional)", Margin = new Thickness(0, 0, 0, 5) });
             var entry = new TextBox { MinHeight = 28 };
             add.Children.Add(entry);
             DockPanel.SetDock(add, Dock.Bottom);
             panel.Children.Add(add);
 
             var choices = new StackPanel();
-            var auto = new CheckBox { Content = "显示自动分类（Lua 标识始终保留）", IsChecked = !mod.HideCategories };
+            var auto = new CheckBox { Content = "Show automatic categories (Lua stays visible)", IsChecked = !mod.HideCategories };
             choices.Children.Add(auto);
-            choices.Children.Add(new TextBlock { Text = "自动识别 · " + string.Join(" · ", mod.Categories),
+            choices.Children.Add(new TextBlock { Text = "Detected · " + string.Join(" · ", mod.Categories),
                 Margin = new Thickness(0, 4, 0, 12), TextWrapping = TextWrapping.Wrap });
             var boxes = new List<CheckBox>();
             foreach (var tag in library.Tags.OrderBy(t => t, StringComparer.CurrentCultureIgnoreCase))
             {
                 var box = new CheckBox
                 {
-                    Content = tag, IsChecked = mod.Tags.Contains(tag, Library.TagNames),
+                    Content = tag == "冲突" ? "Conflict (legacy)" : tag, Tag = tag, IsChecked = mod.Tags.Contains(tag, Library.TagNames),
                     Margin = new Thickness(0, 3, 0, 5),
                 };
                 choices.Children.Add(box);
                 boxes.Add(box);
             }
             panel.Children.Add(new ScrollViewer { Content = choices, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-            if (!Dialog("编辑标签", mod.Name, panel, "保存")) return;
-            var selected = boxes.Where(box => box.IsChecked == true).Select(box => (string)box.Content).ToList();
+            if (!Dialog("Edit tags", mod.Name, panel, "Save")) return;
+            var selected = boxes.Where(box => box.IsChecked == true).Select(box => (string)box.Tag).ToList();
             if (!string.IsNullOrWhiteSpace(entry.Text)) selected.Add(entry.Text);
             Update(() => { mod.HideCategories = auto.IsChecked != true; library.SetTags(mod, selected); }, mod);
         }
@@ -78,11 +78,11 @@ namespace QuickDeploy
             var panel = new DockPanel();
             var input = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
             var name = new TextBox { MinHeight = 28, Margin = new Thickness(0, 4, 0, 8) };
-            System.Windows.Automation.AutomationProperties.SetName(name, "标签名称");
+            System.Windows.Automation.AutomationProperties.SetName(name, "Tag name");
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             var status = new TextBlock { Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
             var list = new ListBox();
-            input.Children.Add(new TextBlock { Text = "标签名称" });
+            input.Children.Add(new TextBlock { Text = "Tag name" });
             input.Children.Add(name);
             input.Children.Add(buttons);
             input.Children.Add(status);
@@ -118,23 +118,23 @@ namespace QuickDeploy
             }
 
             list.SelectionChanged += (s, args) => { name.Text = list.SelectedItem as string ?? ""; };
-            ActionButton("新建", _ => library.AddTag(name.Text));
-            ActionButton("重命名", tag =>
+            ActionButton("New", _ => library.AddTag(name.Text));
+            ActionButton("Rename", tag =>
             {
                 var renamed = library.RenameTag(tag, name.Text);
                 if (Library.TagNames.Equals(tagFilter, tag)) tagFilter = renamed;
                 return renamed;
             });
-            ActionButton("删除", tag =>
+            ActionButton("Delete", tag =>
             {
-                if (tag == null) throw new ArgumentException("请选择要删除的标签。");
-                if (MessageBox.Show(this, $"从标签列表和所有 MOD 中删除“{tag}”？", "删除标签",
+                if (tag == null) throw new ArgumentException("Select a tag to delete.");
+                if (MessageBox.Show(this, $"Remove “{tag}” from the tag list and all mods?", "Delete tag",
                     MessageBoxButton.OKCancel) != MessageBoxResult.OK) return tag;
                 library.RemoveTag(tag);
                 return null;
             });
             Reload(tagFilter);
-            Dialog("管理标签", "", panel, "完成", cancelable: false);
+            Dialog("Manage tags", "", panel, "Done", cancelable: false);
             Refresh();
         }
     }

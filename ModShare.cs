@@ -13,11 +13,11 @@ namespace Hd2Mod
         {
             var root = LocalFiles.CheckPath(mod.Path);
             LocalFiles.CheckModFolder(root);
-            if (!Directory.Exists(root)) throw new DirectoryNotFoundException("找不到 MOD 源文件夹 · " + root);
+            if (!Directory.Exists(root)) throw new DirectoryNotFoundException("Mod source folder not found · " + root);
             destination = LocalFiles.CheckPath(destination);
             if (!Library.TagNames.Equals(Path.GetExtension(destination), ".zip") ||
                 ModDeletion.ContainsPath(root, destination))
-                throw new IOException("请把 ZIP 保存到 MOD 源文件夹之外。");
+                throw new IOException("Save the ZIP outside the mod source folder.");
 
             var temp = LocalFiles.Inside(Path.GetDirectoryName(destination), ".zhijian-share-" + Guid.NewGuid().ToString("N") + ".tmp");
             try
@@ -32,7 +32,7 @@ namespace Hd2Mod
                     output.Flush(true);
                 }
                 if (HardLinks.Read(destination, false).Id != previousId)
-                    throw new IOException("保存位置的文件已变化，请重新选择。");
+                    throw new IOException("Destination changed. Choose it again.");
                 if (previousId == null) File.Move(temp, destination);
                 else File.Replace(temp, destination, null);
             }
@@ -45,7 +45,7 @@ namespace Hd2Mod
         private static void AddLooseFiles(ZipArchive zip, string root)
         {
             var main = Directory.EnumerateFiles(root).Where(path => Deploy.Patch.IsMatch(Path.GetFileName(path))).ToList();
-            if (main.Count == 0) throw new IOException("找不到可分享的 MOD 补丁。");
+            if (main.Count == 0) throw new IOException("No patches available to share.");
             foreach (var path in main)
             {
                 AddFile(zip, path, Path.GetFileName(path));
@@ -83,7 +83,7 @@ namespace Hd2Mod
                     }
                 }
             }
-            if (!hasPatch) throw new IOException("找不到可分享的 MOD 补丁。");
+            if (!hasPatch) throw new IOException("No patches available to share.");
             if (!File.Exists(Path.Combine(root, "manifest.json")) && mod.Layout.Count > 0)
             {
                 var entry = zip.CreateEntry("manifest.json", CompressionLevel.Fastest);

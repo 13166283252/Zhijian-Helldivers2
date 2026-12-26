@@ -40,10 +40,10 @@ namespace QuickDeploy
             if (!(Rows.SelectedItem is Mod mod)) return;
             var input = new TextBox { Text = mod.Note, MaxLength = 240, VerticalAlignment = VerticalAlignment.Center };
             input.Loaded += (s, args) => { input.Focus(); input.SelectAll(); };
-            if (!Dialog("编辑备注", mod.Name + "\n可用备注搜索。清空后保存即可删除。", input, "保存", height: 245)) return;
+            if (!Dialog("Edit note", mod.Name + "\nNotes are searchable. Clear the text and save to remove the note.", input, "Save", height: 245)) return;
             var old = mod.Note;
             mod.Note = input.Text.Trim();
-            try { library.Save(); message = "备注已保存。"; }
+            try { library.Save(); message = "Note saved."; }
             catch (Exception error) { mod.Note = old; message = error.Message; }
             Refresh(mod);
         }
@@ -66,14 +66,14 @@ namespace QuickDeploy
                 Directory.CreateDirectory(Path.GetDirectoryName(destination));
                 var source = LocalFiles.CheckPath(path);
                 if (!IsPreviewImage(source) || new FileInfo(source).Length > 24 * 1024 * 1024)
-                    throw new IOException("请选择 24 MB 以内的图片。");
+                    throw new IOException("Select an image up to 24 MB.");
                 using (var input = File.OpenRead(source))
                 using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                     input.CopyTo(output);
                 if (LoadPreviewImage(destination, 128) == null)
                 {
                     File.Delete(destination);
-                    throw new IOException("无法读取这张图片，请尝试 PNG 或 JPG。");
+                    throw new IOException("Cannot read this image. Try PNG or JPG.");
                 }
             }
             var previous = mod.Cover;
@@ -92,7 +92,7 @@ namespace QuickDeploy
         private void ChooseCover(object sender, RoutedEventArgs e)
         {
             if (!(Rows.SelectedItem is Mod mod)) return;
-            var picker = new OpenFileDialog { Title = "选择本地封面", Filter = "图片|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp" };
+            var picker = new OpenFileDialog { Title = "Choose cover", Filter = "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp" };
             if (picker.ShowDialog(this) == true) ChangeCover(mod, picker.FileName);
         }
 
@@ -103,17 +103,17 @@ namespace QuickDeploy
 
         private void ChangeCover(Mod mod, string source)
         {
-            try { SaveCover(mod, source); message = source == null ? "已恢复自带封面。" : "已保存本地封面。"; }
+            try { SaveCover(mod, source); message = source == null ? "Original cover restored." : "Custom cover saved."; }
             catch (Exception error) { message = error.Message; }
             Refresh(mod);
         }
 
         private ToolTip HoverPreview(Button owner, Mod mod, BitmapImage thumb)
         {
-            var tip = new ToolTip { Content = "点击放大预览", MaxWidth = 360, Placement = System.Windows.Controls.Primitives.PlacementMode.Right };
+            var tip = new ToolTip { Content = "Click to enlarge", MaxWidth = 360, Placement = System.Windows.Controls.Primitives.PlacementMode.Right };
             tip.Opened += async (s, e) =>
             {
-                if (!appearance.Hover) { tip.Content = "点击放大预览"; return; }
+                if (!appearance.Hover) { tip.Content = "Click to enlarge"; return; }
                 var image = new Image { Source = thumb, MaxWidth = 320, MaxHeight = 280, Stretch = Stretch.Uniform };
                 tip.Content = image;
                 var id = mod.Cover;
@@ -126,7 +126,7 @@ namespace QuickDeploy
                 }
                 finally { previewWorkers.Release(); }
             };
-            tip.Closed += (s, e) => tip.Content = "点击放大预览";
+            tip.Closed += (s, e) => tip.Content = "Click to enlarge";
             return tip;
         }
     }

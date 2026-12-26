@@ -59,11 +59,11 @@ namespace QuickDeploy
                 new Library(library.Home).Mods.Single().Enabled, "list removal leaves game and external source unchanged");
             Reject(() => ModDeletion.ArchiveCopy(library, enabled), "external copy cannot be recycled");
             var deploy = OpenFixture(game);
-            Check(deploy.ReadStatuses(library.Mods)[enabled.Path] == "待部署", "planned and deployed state differ");
+            Check(deploy.ReadStatuses(library.Mods)[enabled.Path] == "Pending", "planned and deployed state differ");
             Check(deploy.Apply(library.Mods, deploy.Review(library.Mods)) == 1, "deploy single mod");
             Reject(() => ModDeletion.ReviewDiskDeletion(library, enabled), "deployed mod cannot be deleted from disk");
             enabled.Enabled = false;
-            Check(deploy.ReadStatuses(library.Mods)[enabled.Path] == "待卸载", "disabled deployed mod is pending uninstall");
+            Check(deploy.ReadStatuses(library.Mods)[enabled.Path] == "Pending removal", "disabled deployed mod is pending uninstall");
             var empty = new List<Mod>();
             var uninstall = deploy.Review(empty, enabled.Path);
             Check(deploy.Apply(empty, uninstall) == 1 && !File.Exists(target) && File.Exists(external) &&
@@ -204,7 +204,7 @@ namespace QuickDeploy
                 "migration preserves options, enabled state, external MOD and colliding folder after restart");
             Check(MainWindow.LoadModPreview(selected.Path, selected.Layout, 88) != null &&
                 MainWindow.LoadModPreview(external, selected.Layout, 88) == null, "migrated preview works and missing preview is harmless");
-            Check(deploy.ReadStatuses(library.Mods)[selected.Path] == "已部署", "migration keeps installed state via recorded former path");
+            Check(deploy.ReadStatuses(library.Mods)[selected.Path] == "Deployed", "migration keeps installed state via recorded former path");
             Reject(() => ModDeletion.ReviewDiskDeletion(library, selected), "migrated deployed source cannot be deleted");
             var empty = Array.Empty<Mod>();
             Check(deploy.Apply(empty, deploy.ReviewUninstall(selected)) == 1, "existing deployment can be uninstalled after migrating");
@@ -299,8 +299,8 @@ namespace QuickDeploy
             Check(File.ReadAllText(target) == "next" && HardLinks.Read(target).Links == 2 &&
                 !File.Exists(target + ".stream") && !File.Exists(Path.Combine(data, Archive + ".patch_1")) &&
                 !File.Exists(Path.Combine(data, pendingName)), "pending changes were not applied");
-            Check(deploy.ReadStatuses(mods)[laterMod.Path] == "待卸载" &&
-                deploy.ReadStatuses(mods)[firstMod.Path] == "未部署", "compacted patch retains later mod ownership");
+            Check(deploy.ReadStatuses(mods)[laterMod.Path] == "Pending removal" &&
+                deploy.ReadStatuses(mods)[firstMod.Path] == "Not deployed", "compacted patch retains later mod ownership");
             deploy.Apply(Array.Empty<Mod>(), deploy.Review(Array.Empty<Mod>()));
         }
 
@@ -460,7 +460,7 @@ namespace QuickDeploy
             var source = Path.Combine(child, "source");
             var mods = new[] { new Mod { Name = "Recovery fixture", Enabled = true, Path = source } };
             var migration = deployment.Review(mods);
-            Check(migration.Changes.Single().Kind == "改为硬链接", "old copy migration needs explicit review");
+            Check(migration.Changes.Single().Kind == "Link", "old copy migration needs explicit review");
             Check(deployment.Apply(mods, migration) == 1, "migrate old copy through deployment");
             var linked = HardLinks.Read(target);
             Check(linked.Hash == restored.Hash && linked.Links == 2 && !deployment.Review(mods).NeedsConfirmation,
@@ -498,13 +498,13 @@ namespace QuickDeploy
             a.Options = Manifest.Read(a.Path).Defaults();
             a.Options[0].Subs[0].Enabled = false;
             a.Options[0].Subs[1].Enabled = true;
-            lib.SetTags(a, new[] { "界面" });
+            lib.SetTags(a, new[] { "UI" });
             lib.StorePreset("日常");
             var v2 = Package("v2", guid);
             Check(lib.MatchUpdate(v2) == a, "unique manifest ID");
             lib.ReplaceVersion(a, v2);
             Check(lib.Mods[0] == v2 && v2.Name == "custom" && v2.LuaLoader && v2.Enabled &&
-                v2.Options[0].Subs[1].Enabled && v2.Tags.Contains("界面") &&
+                v2.Options[0].Subs[1].Enabled && v2.Tags.Contains("UI") &&
                 v2.PreviousPaths.Contains(a.Path) && Directory.Exists(a.Path), "update keeps old files and choices");
             lib.Batch(new List<Mod> { c, v2 }, "bottom");
             Check(lib.Mods.SequenceEqual(new[] { b, v2, c }), "stable batch ordering");
@@ -580,8 +580,8 @@ namespace QuickDeploy
             Directory.CreateDirectory(data);
             File.WriteAllText(Path.Combine(bin, "helldivers2.exe"), "fixture, never executed");
             var mods = Path.Combine(root, "mod-folder");
-            var first = Path.Combine(mods, "中文一");
-            var next = Path.Combine(mods, "中文二");
+            var first = Path.Combine(mods, "Alpha");
+            var next = Path.Combine(mods, "Bravo");
             var restricted = Path.Combine(mods, "restricted");
             foreach (var path in new[] { first, next, restricted }) Directory.CreateDirectory(path);
             File.WriteAllText(Path.Combine(first, Archive + ".patch_17"), "first");
@@ -598,15 +598,15 @@ namespace QuickDeploy
             library.Save();
             library = new Library(home);
             Check(library.Game == game && library.Mods.Count == 2 && library.Mods.All(m => m.Enabled), "library persistence");
-            library.SetTags(library.Mods[0], new[] { "语音", "HUD", "hud" });
+            library.SetTags(library.Mods[0], new[] { "Voice", "HUD", "hud" });
             library.SetTags(library.Mods[1], new[] { "hud" });
             Check(library.Tags.Count == 2 && library.Mods[0].Tags.Count == 2, "tags are case-insensitive");
-            library.RenameTag("hud", "界面");
-            library.RemoveTag("语音");
+            library.RenameTag("hud", "UI");
+            library.RemoveTag("Voice");
             library.Save();
             library = new Library(home);
-            Check(library.Tags.SequenceEqual(new[] { "界面" }) &&
-                library.Mods.All(m => m.Tags.SequenceEqual(new[] { "界面" })), "rename, delete and persist tags");
+            Check(library.Tags.SequenceEqual(new[] { "UI" }) &&
+                library.Mods.All(m => m.Tags.SequenceEqual(new[] { "UI" })), "rename, delete and persist tags");
 
             var previous = Path.Combine(root, "previous.json");
             LocalFiles.Write(previous, new Dictionary<string, object> { ["tags"] = new[] { "待分类" }, ["mods"] = new List<object>
@@ -669,7 +669,7 @@ namespace QuickDeploy
             File.Copy(source, firstTarget);
             Reject(() => deploy.Review(library.Mods), "a byte-identical external replacement is not the original hard link");
             var reconnect = deploy.ReviewWithRepair(library.Mods);
-            Check(reconnect.Changes.Single().Kind == "修复硬链接", "detached copy requires repair confirmation");
+            Check(reconnect.Changes.Single().Kind == "Repair link", "detached copy requires repair confirmation");
             Reject(() => deploy.ReviewWithRepair(Array.Empty<Mod>()), "never remove detached external copies");
             File.WriteAllText(firstTarget, "different");
             Reject(() => deploy.Apply(library.Mods, reconnect), "changed external file blocks repair after preview");
@@ -685,7 +685,7 @@ namespace QuickDeploy
             File.Delete(originalLink);
             library.Mods[0].Path = library.Mods[0].Path.Replace('\\', '/') + "/";
             Check(!deploy.Review(library.Mods).NeedsConfirmation, "mixed separators do not trigger redundant deployment");
-            Check(deploy.ReadStatuses(library.Mods).Values.All(status => status == "已部署"), "verified deployed status");
+            Check(deploy.ReadStatuses(library.Mods).Values.All(status => status == "Deployed"), "verified deployed status");
             library.Mods.Reverse();
             var reorder = deploy.Review(library.Mods);
             deploy.Apply(library.Mods, reorder);
@@ -807,7 +807,7 @@ namespace QuickDeploy
             File.SetLastWriteTimeUtc(luaFile, DateTime.UtcNow.AddMinutes(-1));
             script.AutoLua = Deploy.ContainsLua(script);
             Check(script.TagText == "Lua" && !Deploy.HasLoaderScript(luaFile), "ordinary Lua script without loader");
-            script.Tags.AddRange(new[] { "lua", "冲突", "HUD" });
+            script.Tags.AddRange(new[] { "lua", "Conflict", "HUD" });
             Check(script.TagText == "Lua · HUD" && script.HasConflictTag, "automatic Lua deduplication");
 
             var otherRoot = Directory.CreateDirectory(Path.Combine(root, "other-lua")).FullName;
@@ -816,16 +816,16 @@ namespace QuickDeploy
             var scripts = new[] { script, new Mod { Path = otherRoot, Name = "other" } };
             script.Name = "first";
             foreach (var m in scripts) m.Enabled = true;
-            Check(deploy.Review(scripts).Conflicts.Single().Category == "重复资源", "same Lua payload");
+            Check(deploy.Review(scripts).Conflicts.Single().Category == "Identical", "same Lua payload");
             bytes[bytes.Length - 1]++;
             File.WriteAllBytes(otherFile, bytes);
-            Check(deploy.Review(scripts).Conflicts.Single().Category == "Lua 脚本覆盖", "different Lua payload");
+            Check(deploy.Review(scripts).Conflicts.Single().Category == "Lua override", "different Lua payload");
             BitConverter.GetBytes(Deploy.LoaderScripts[0]).CopyTo(bytes, 0x48);
             File.WriteAllBytes(otherFile, bytes);
             bytes[bytes.Length - 1]++;
             File.WriteAllBytes(luaFile, bytes);
             foreach (var file in new[] { luaFile, otherFile }) File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(-4));
-            Check(deploy.Review(scripts).Conflicts.Single().Category == "加载器冲突", "different loaders");
+            Check(deploy.Review(scripts).Conflicts.Single().Category == "Loader conflict", "different loaders");
             var depRoot = Directory.CreateDirectory(Path.Combine(root, "deps")).FullName;
             void Resource(string sub, ulong type, ulong id)
             {
@@ -850,7 +850,7 @@ namespace QuickDeploy
             var deps = new[] { client, pack };
             pack.Options = Manifest.Read(pack.Path).Defaults();
             var scan = ModAnalysis.Scan(deps);
-            Check(scan[0].Tags.Contains("界面") && scan[0].Requirement.EndsWith("0.7.5") && scan[0].Warning == null &&
+            Check(scan[0].Tags.Contains("UI") && scan[0].Requirement.EndsWith("0.7.5") && scan[0].Warning == null &&
                 scan[1].Mdl && scan[1].Hub && deploy.Review(deps).Warnings.Count == 0, "bundled dependency detection");
             pack.Options[1].Enabled = false;
             Check(ModAnalysis.Scan(deps)[0].Warning.Contains("Data Hub") &&
@@ -866,16 +866,16 @@ namespace QuickDeploy
             Check(scan[0].Notes.Count == 0 && scan[0].Warning == null, "reused dependency scan clears old warnings");
             var voice = new Mod { Path = Path.Combine(depRoot, "voice") };
             voice.Categories = ModAnalysis.Read(voice).Tags.ToArray();
-            Check(voice.VisibleTags.Contains("音频") && voice.Tags.Count == 0, "automatic resource tags");
+            Check(voice.VisibleTags.Contains("Audio") && voice.Tags.Count == 0, "automatic resource tags");
             voice.HideCategories = true;
             voice.Tags.Add("收藏");
             Check(voice.TagText == "收藏", "manual category override");
             var tagFixture = new Library(home);
             var tagged = tagFixture.Mods[0];
-            tagged.Note = "替换测试 · 蓝色方案";
-            tagFixture.SetTags(tagged, tagged.Tags.Concat(new[] { "冲突" }).ToList());
+            tagged.Note = "Blue variant";
+            tagFixture.SetTags(tagged, tagged.Tags.Concat(new[] { "Conflict" }).ToList());
             WritePreview(Path.Combine(tagged.Path, "preview.png"));
-            Check(tagged.HasConflictTag && !tagged.TagText.Contains("冲突") && tagged.TagText.Contains("界面"),
+            Check(tagged.HasConflictTag && !tagged.TagText.Contains("Conflict") && tagged.TagText.Contains("UI"),
                 "conflict badge uses its own visual label and keeps ordinary tags");
             tagFixture.Save();
             var window = new MainWindow(home) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -2000, Top = -1400 };
@@ -899,31 +899,31 @@ namespace QuickDeploy
             {
                 if (elapsed.ElapsedMilliseconds >= 5000 ||
                     (HasRowPreview(window) &&
-                     window.Rows.Items.OfType<Mod>().All(mod => mod.DeploymentStatus == (mod.Enabled ? "待部署" : "未部署"))))
+                     window.Rows.Items.OfType<Mod>().All(mod => mod.DeploymentStatus == (mod.Enabled ? "Pending" : "Not deployed"))))
                     frame.Continue = false;
             };
             timer.Start();
             Dispatcher.PushFrame(frame);
             timer.Stop();
             Check(HasRowPreview(window), "WPF row shows and enables the local preview");
-            Check(window.Rows.Items.OfType<Mod>().All(mod => mod.DeploymentStatus == (mod.Enabled ? "待部署" : "未部署")),
+            Check(window.Rows.Items.OfType<Mod>().All(mod => mod.DeploymentStatus == (mod.Enabled ? "Pending" : "Not deployed")),
                 "WPF startup distinguishes enabled and deployed");
             window.TagFilterButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             var tagMenu = window.TagFilterButton.ContextMenu;
-            var item = tagMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(menu => Equals(menu.Header, "界面"));
+            var item = tagMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(menu => Equals(menu.Header, "UI"));
             tagMenu.IsOpen = false;
             item.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
             Check(window.Rows.Items.Count == 2, "tag filter updates the WPF list");
-            window.Search.Text = "中文一";
+            window.Search.Text = "Alpha";
             Check(window.Rows.Items.Count == 1, "tag filter combines with name search");
             window.Search.Text = "";
             window.TagFilterButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             tagMenu = window.TagFilterButton.ContextMenu;
-            item = tagMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(menu => Equals(menu.Header, "全部标签"));
+            item = tagMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(menu => Equals(menu.Header, "All tags"));
             tagMenu.IsOpen = false;
             item.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
             Check(window.Rows.Items.Count == 3, "tag filter can be cleared");
-            window.Search.Text = "蓝色方案";
+            window.Search.Text = "Blue variant";
             Check(window.Rows.Items.Count == 1 && ((Mod)window.Rows.Items[0]).Note == tagged.Note, "search stored notes");
             window.Search.Text = "";
             var steam = MainWindow.SteamLaunchInfo();
@@ -995,10 +995,67 @@ namespace QuickDeploy
             Check(BrandUses(window, "logo.png", "app.ico"), "switching back restores the light-mode brand images");
             var display = new ThemePreference(home);
             Check(display.Compact && !display.Hover && !display.Animation, "preferences retained across palette changes");
+            Check(new Mod { Tags = { "冲突" } }.HasConflictTag, "Chinese library conflict tag retained");
+            CaptureEnglishExamples(window, root);
             reopened.Close();
             window.Close();
             File.WriteAllText(Path.Combine(root, "result.txt"),
                 "PASS: profile recovery, locked-save rollback, mid-operation game launch, hover loading and release, compact display, notes, cover persistence and reset, resource labels, MDL3 and Hub options, presets, undo, multi-select, updates, batch export and recycle, safe link repair, duplicate and Lua conflict categories, rounded list clipping, MOD rename and top/bottom order persistence, light/dark branding, deployment progress, migration, preview loading, ZIP sharing, fingerprints, uninstall, recovery, Steam builds and 135-MOD deployment.");
+        }
+
+        private static void CaptureEnglishExamples(MainWindow window, string root)
+        {
+            // Fictional, display-only library. Do not expose any real paths or mod names in examples.
+            var samples = new List<Mod>();
+            void Add(string name, string category, bool enabled, string note = "", string state = null)
+            {
+                var mod = new Mod { Name = name, Path = Path.Combine(root, "example-" + samples.Count),
+                    Enabled = enabled, Note = note, DeploymentStatus = state ?? (enabled ? "Deployed" : "Not deployed") };
+                mod.Tags.AddRange(category.Split('|'));
+                samples.Add(mod);
+            }
+            Add("Frontier Ranger", "Armor|Textures", true, "Scout set");
+            Add("Liberator · Carbon Finish", "Weapons|Textures", true);
+            Add("High Visibility Supply Icons", "UI|Textures", true);
+            Add("Amber Reticles", "UI|Conflict", false, "Alternate crosshair");
+            Add("Arctic Patrol", "Armor|Models", true, "Winter loadout", "Pending");
+            Add("Orbital Trails", "Particles", false);
+            Add("Deep Space Ambience", "Audio", true);
+            Add("Drop Zone Markers", "UI", false);
+            Add("Field Radio", "Voice|Audio", true);
+            Add("Signal Beacon", "Particles", true);
+            Add("Mission Timers", "Lua|UI", true);
+            Add("Script Loader", "Lua|Loader", true);
+            window.Width = 1240;
+            window.Height = 835;
+            window.Rows.ItemsSource = samples;
+            window.GamePath.Text = @"D:\SteamLibrary\steamapps\common\Helldivers 2";
+            window.StatusLine.Text = "12 mods · 9 enabled";
+            window.Rows.SelectedIndex = 2;
+            void Click(System.Windows.Controls.MenuItem item) =>
+                item.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+            void Snap(string file)
+            {
+                window.UpdateLayout();
+                CaptureWindow(window, Path.Combine(root, file + ".png"));
+            }
+            window.CompactItem.IsChecked = false;
+            Click(window.CompactItem);
+            Snap("01-Light");
+            var uninstall = FindVisual<System.Windows.Controls.Button>(window.Rows,
+                b => b.IsVisible && Equals(b.Content, "Uninstall"));
+            Check(uninstall != null && uninstall.ActualWidth >= 68, "English uninstall button fits");
+            Click(window.DarkThemeItem);
+            Snap("02-Dark");
+            Click(window.HelldiversThemeItem);
+            window.CompactItem.IsChecked = true;
+            Click(window.CompactItem);
+            Snap("03-Helldivers-Compact");
+            var report = window.DeployAnimation.Begin();
+            report(new DeploymentProgress(DeploymentPhase.ApplyFiles, 7, 10, 3, 5, "Arctic Patrol"));
+            WaitForUi(() => window.DeployAnimation.Percentage.Text == "70%");
+            Snap("04-Deployment");
+            window.DeployAnimation.Finish(5);
         }
 
         private static void VerifyListEditing(MainWindow window, string home)
@@ -1022,12 +1079,12 @@ namespace QuickDeploy
                 {
                     Check(editorWindow != null, "rename menu opens editor");
                     var editor = FindVisual<System.Windows.Controls.TextBox>(editorWindow, _ => true);
-                    var save = FindVisual<System.Windows.Controls.Button>(editorWindow, button => Equals(button.Content, "保存"));
+                    var save = FindVisual<System.Windows.Controls.Button>(editorWindow, button => Equals(button.Content, "Save"));
                     Check(editor != null && save != null, "rename editor and save controls exist");
                     editor.Text = " ";
                     save.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                     Check(editorWindow.IsVisible, "empty rename keeps the editor open");
-                    editor.Text = "  测试改名  ";
+                    editor.Text = "  Test rename  ";
                     save.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                 }
                 catch (Exception error)
@@ -1039,7 +1096,7 @@ namespace QuickDeploy
             window.RenameModItem.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
             Check(editFailure == null, "rename UI completes " + editFailure?.Message);
             var renamed = new Library(home).Mods.Single(entry => entry.Path == path);
-            Check(mod.Name == "测试改名" && renamed.Name == mod.Name && renamed.Enabled == enabled,
+            Check(mod.Name == "Test rename" && renamed.Name == mod.Name && renamed.Enabled == enabled,
                 "rename preserves the source path and enabled state");
         }
 
@@ -1067,18 +1124,18 @@ namespace QuickDeploy
                 "animation opens with verified assets and indeterminate preflight");
             report(new DeploymentProgress(DeploymentPhase.ApplyFiles, 2, 5, 1, 3, "测试 MOD"));
             WaitForUi(() => !ReferenceEquals(first, overlay.Artwork.Source) && overlay.Percentage.Text == "40%");
-            Check(overlay.Detail.Text.Contains("1 / 3 个文件"), "animation shows the measured file counters");
+            Check(overlay.Detail.Text.Contains("1 / 3 files"), "animation shows the measured file counters");
             CaptureWindow(window, Path.Combine(root, "deploy-running.png"));
             overlay.Finish(3);
-            Check(overlay.Percentage.Text == "100%" && overlay.Heading.Text == "部署完成",
+            Check(overlay.Percentage.Text == "100%" && overlay.Heading.Text == "Deployment complete",
                 "completion appears after successful commit");
             var paint = Stopwatch.StartNew();
             WaitForUi(() => paint.ElapsedMilliseconds >= 85);
             CaptureWindow(window, Path.Combine(root, "deploy-complete.png"));
             WaitForUi(() => overlay.Visibility == Visibility.Collapsed);
             overlay.Begin();
-            overlay.Finish(0, "游戏正在运行");
-            Check(overlay.Percentage.Text != "100%" && overlay.ErrorText.Text == "游戏正在运行" &&
+            overlay.Finish(0, "Game running");
+            Check(overlay.Percentage.Text != "100%" && overlay.ErrorText.Text == "Game running" &&
                 overlay.Dismiss.Visibility == Visibility.Visible, "failure displays the real error without a completion signal");
             overlay.Dismiss.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             Check(overlay.Visibility == Visibility.Collapsed, "failure can be dismissed");

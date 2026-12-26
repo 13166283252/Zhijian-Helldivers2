@@ -19,11 +19,11 @@ namespace Hd2Mod
         {
             if (path == null || path.Length < 3 || !char.IsLetter(path[0]) || path[1] != ':' ||
                 (path[2] != '\\' && path[2] != '/'))
-                throw new IOException("请选择本机磁盘上的文件夹或文件。");
+                throw new IOException("Choose a file or folder on a local drive.");
             var full = Path.GetFullPath(path);
             var root = Path.GetPathRoot(full);
             if (new DriveInfo(root).DriveType == DriveType.Network || full.Substring(root.Length).Contains(":"))
-                throw new IOException("离线版只读取本机文件。");
+                throw new IOException("Only local files are supported.");
             return full.Length > root.Length ? full.TrimEnd('\\') : full;
         }
 
@@ -35,7 +35,7 @@ namespace Hd2Mod
                 try
                 {
                     if ((File.GetAttributes(cursor) & FileAttributes.ReparsePoint) != 0)
-                        throw new IOException("跳过链接目录或文件 · " + cursor);
+                        throw new IOException("Skipped linked file or folder · " + cursor);
                 }
                 catch (FileNotFoundException) { }
                 catch (DirectoryNotFoundException) { }
@@ -47,7 +47,7 @@ namespace Hd2Mod
         // source once, without following any link while reading its target or accepting UNC.
         internal static string ResolveSourceDirectory(string path, int hops = 0)
         {
-            if (hops >= 12) throw new IOException("MOD 文件夹链接层数过多。");
+            if (hops >= 12) throw new IOException("Too many nested mod folder links.");
             var full = LocalPath(path);
             var root = Path.GetPathRoot(full);
             var current = root;
@@ -83,7 +83,7 @@ namespace Hd2Mod
                     }
                 }
             }
-            throw new IOException("无法读取本地目录联接 · " + path);
+            throw new IOException("Cannot read directory junction · " + path);
         }
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -97,12 +97,12 @@ namespace Hd2Mod
         internal static string Inside(string root, string relative)
         {
             if (string.IsNullOrWhiteSpace(relative) || Path.IsPathRooted(relative) || relative.Contains(":"))
-                throw new IOException("包含无效的相对路径。");
+                throw new IOException("Invalid relative path.");
             var full = Path.GetFullPath(Path.Combine(root, relative));
             var prefix = root.TrimEnd('\\') + "\\";
             if (!PathComparer.Equals(full.TrimEnd('\\'), root.TrimEnd('\\')) &&
                 !full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                throw new IOException("文件路径超出 MOD 文件夹。");
+                throw new IOException("Path leads outside the mod folder.");
             return CheckPath(full);
         }
 
@@ -116,7 +116,7 @@ namespace Hd2Mod
         {
             CheckPath(folder);
             if (File.Exists(Path.Combine(folder, "hd2_license.json")))
-                throw new IOException("此 MOD 包含授权文件，不能由至简部署。");
+                throw new IOException("Zhijian cannot deploy mods containing a license file.");
         }
 
         internal static Manifest ReadModManifest(Mod mod)
@@ -134,7 +134,7 @@ namespace Hd2Mod
             var executable = CheckPath(Path.Combine(game, "bin", "helldivers2.exe"));
             var data = CheckPath(Path.Combine(game, "data"));
             if (!File.Exists(executable) || !Directory.Exists(data))
-                throw new IOException("请选择含有 bin\\helldivers2.exe 和 data 文件夹的游戏目录。");
+                throw new IOException("Select the game folder containing bin\\helldivers2.exe and the data folder.");
             return data;
         }
 
@@ -143,9 +143,9 @@ namespace Hd2Mod
             CheckPath(path);
             if (!File.Exists(path)) return new Dictionary<string, object>();
             if (new FileInfo(path).Length > 64 * 1024 * 1024)
-                throw new IOException("配置文件过大 · " + Path.GetFileName(path));
+                throw new IOException("Configuration file too large · " + Path.GetFileName(path));
             var raw = Json.Parse(File.ReadAllText(path)) as Dictionary<string, object>;
-            return raw ?? throw new FormatException("配置文件格式无效 · " + Path.GetFileName(path));
+            return raw ?? throw new FormatException("Invalid configuration file · " + Path.GetFileName(path));
         }
 
         internal static void Write(string path, Dictionary<string, object> value, string backup = null)
@@ -158,7 +158,7 @@ namespace Hd2Mod
                 using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
                     var bytes = new UTF8Encoding(false).GetBytes(Json.Write(value, true));
-                    if (bytes.Length > 64 * 1024 * 1024) throw new IOException("配置超过 64 MB，已保留原文件。");
+                    if (bytes.Length > 64 * 1024 * 1024) throw new IOException("Configuration exceeds 64 MB. Original file preserved.");
                     stream.Write(bytes, 0, bytes.Length);
                     stream.Flush(true);
                 }

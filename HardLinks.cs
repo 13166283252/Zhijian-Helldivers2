@@ -53,7 +53,7 @@ namespace Hd2Mod
         private static (string Id, uint Links) Identify(FileStream file)
         {
             if (!GetFileInformationByHandle(file.SafeFileHandle, out var info))
-                throw Error("无法核对文件标识", file.Name);
+                throw Error("Cannot verify file ID", file.Name);
             return ($"{info.Volume:X8}{info.IndexHigh:X8}{info.IndexLow:X8}", info.LinkCount);
         }
 
@@ -132,7 +132,7 @@ namespace Hd2Mod
             link = LocalFiles.CheckPath(link);
             existing = LocalFiles.CheckPath(existing);
             if (!CreateHardLink(link, existing, IntPtr.Zero))
-                throw Error("无法创建硬链接，请确认游戏盘支持硬链接且目录可写", link);
+                throw Error("Cannot create a hard link. Check drive support and write permissions", link);
         }
 
         private static IOException Error(string message, string path)

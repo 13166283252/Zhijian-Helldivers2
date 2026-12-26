@@ -9,15 +9,15 @@ namespace Hd2Mod
     {
         internal static string ReviewDiskDeletion(Library library, Mod mod)
         {
-            if (!library.Mods.Contains(mod)) throw new IOException("这个 MOD 已不在列表中。");
+            if (!library.Mods.Contains(mod)) throw new IOException("This mod is no longer listed.");
             var path = LocalFiles.CheckPath(mod.Path);
             var source = string.IsNullOrEmpty(mod.ManagedArchive) ? path : ManagedSource(library, mod);
-            if (!Directory.Exists(source)) throw new IOException("找不到 MOD 文件夹 · " + source);
+            if (!Directory.Exists(source)) throw new IOException("Mod folder not found · " + source);
             if (mod.LooseOnly || new DirectoryInfo(source).Parent == null || ContainsPath(source, library.Home) ||
                 ModDeletion.ContainsPath(source, library.DefaultArchiveRoot) ||
                 ModDeletion.ContainsPath(source, library.ArchiveRoot) ||
                 library.Mods.Any(entry => entry.ManagedArchiveRoot != null && ContainsPath(source, entry.ManagedArchiveRoot)))
-                throw new IOException("拒绝删除整个磁盘、管理器目录或散装补丁的共享文件夹。");
+                throw new IOException("Cannot delete a drive, manager folder or shared loose patch folder.");
 
             var protectedFolders = new[]
             {
@@ -32,12 +32,12 @@ namespace Hd2Mod
                 new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }
                     .Select(Environment.GetFolderPath).Where(folder => !string.IsNullOrEmpty(folder))
                     .Any(folder => ContainsPath(folder, source)))
-                throw new IOException("拒绝删除系统目录或用户文件夹。");
+                throw new IOException("Cannot delete system or user folders.");
             if (library.Mods.Any(other => other != mod && Overlap(source, other.Path)))
-                throw new IOException("还有其他 MOD 引用此目录，请先处理共享引用。");
+                throw new IOException("Another mod uses this directory. Resolve the shared reference first.");
             if (!string.IsNullOrEmpty(library.Game))
             {
-                if (Overlap(source, library.Game)) throw new IOException("拒绝删除与游戏目录重叠的文件夹。");
+                if (Overlap(source, library.Game)) throw new IOException("Cannot delete a folder overlapping the game installation.");
                 new Deployment(library.Game).RequireUndeployedSource(source, mod.PreviousPaths);
             }
 
@@ -49,7 +49,7 @@ namespace Hd2Mod
         {
             var source = ReviewDiskDeletion(library, mod);
             if (!Library.TagNames.Equals(source, reviewed))
-                throw new IOException("MOD 路径已变化，请重新确认。");
+                throw new IOException("Mod path changed. Confirm again.");
 
             // Stage on the same volume so a failed library save can restore the intact folder.
             var pending = Path.Combine(Path.GetDirectoryName(source), ".zhijian-delete-" + Guid.NewGuid().ToString("N"));
@@ -60,7 +60,7 @@ namespace Hd2Mod
                 try { Directory.Move(pending, source); }
                 catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
                 {
-                    throw new IOException("列表保存失败，原文件仍在 · " + pending, error);
+                    throw new IOException("Could not save the list. Original files remain at " + pending, error);
                 }
                 throw;
             }
@@ -72,7 +72,7 @@ namespace Hd2Mod
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
             {
-                throw new IOException("已移除列表项，部分文件未能删除 · " + pending + " · " + error.Message, error);
+                throw new IOException("Entry removed but some files could not be deleted · " + pending + " · " + error.Message, error);
             }
         }
 
@@ -86,7 +86,7 @@ namespace Hd2Mod
                 {
                     var attributes = File.GetAttributes(entry);
                     if ((attributes & FileAttributes.ReparsePoint) != 0)
-                        throw new IOException("文件夹中包含链接，无法安全删除 · " + entry);
+                        throw new IOException("Cannot safely delete a folder containing links · " + entry);
                     if ((attributes & FileAttributes.Directory) != 0) folders.Push(entry);
                 }
             }
@@ -95,7 +95,7 @@ namespace Hd2Mod
         internal static void RemoveReference(Library library, Mod mod)
         {
             var index = library.Mods.IndexOf(mod);
-            if (index < 0) throw new IOException("这个 MOD 已不在列表中。");
+            if (index < 0) throw new IOException("This mod is no longer listed.");
             library.Mods.RemoveAt(index);
             try { library.Save(); }
             catch
@@ -109,9 +109,9 @@ namespace Hd2Mod
         {
             var source = ManagedSource(library, mod);
             if (library.Mods.Any(other => other != mod && Overlap(source, other.Path)))
-                throw new IOException("这个目录与其他 MOD 共用。");
+                throw new IOException("Another mod shares this folder.");
             if (!string.IsNullOrEmpty(library.Game) && Overlap(source, library.Game))
-                throw new IOException("本地副本与游戏目录重叠。");
+                throw new IOException("Local copy overlaps the game folder.");
 
             var archive = LocalFiles.CheckPath(library.RecycleFolder(Path.GetDirectoryName(source)));
             var target = LocalFiles.Inside(archive, mod.ManagedArchive);
@@ -129,11 +129,11 @@ namespace Hd2Mod
         private static string ManagedSource(Library library, Mod mod)
         {
             if (string.IsNullOrWhiteSpace(mod.ManagedArchive) || Path.GetFileName(mod.ManagedArchive) != mod.ManagedArchive)
-                throw new IOException("仅可回收由本版本解压并登记的本地副本。");
+                throw new IOException("Only local copies extracted and registered by Zhijian can be recycled.");
             var root = LocalFiles.CheckPath(mod.ManagedArchiveRoot ?? library.DefaultArchiveRoot);
             var source = LocalFiles.Inside(root, mod.ManagedArchive);
             if (Library.TagNames.Equals(root, source) || !ContainsPath(source, LocalFiles.CheckPath(mod.Path)))
-                throw new IOException("这个目录不属于已登记的本地副本。");
+                throw new IOException("This folder is not a registered local copy.");
             return source;
         }
 

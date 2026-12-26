@@ -8,9 +8,9 @@
     <PlatformTarget>x64</PlatformTarget>
     <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
     <AssemblyName>ZhijianModManager</AssemblyName>
-    <Product>至简 · HD2 MOD 管理器（离线版）</Product>
-    <AssemblyTitle>至简</AssemblyTitle>
-    <Description>至简 · HD2 MOD 管理器</Description>
+    <Product>Zhijian HD2 Mod Manager (English)</Product>
+    <AssemblyTitle>Zhijian HD2 Mod Manager (English)</AssemblyTitle>
+    <Description>Zhijian HD2 Mod Manager</Description>
     <Version>1.0.0</Version>
     <InformationalVersion>1.0.0</InformationalVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>

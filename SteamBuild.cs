@@ -18,7 +18,7 @@ namespace Hd2Mod
             string text;
             using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                if (stream.Length > 256 * 1024) throw new IOException("Steam 安装清单过大。");
+                if (stream.Length > 256 * 1024) throw new IOException("Steam manifest is too large.");
                 using (var reader = new StreamReader(stream)) text = reader.ReadToEnd();
             }
 
@@ -26,7 +26,7 @@ namespace Hd2Mod
             if (Value(text, "appid") != "553850" || Value(text, "StateFlags") != "4" ||
                 !string.Equals(Value(text, "installdir"), install.Name, StringComparison.OrdinalIgnoreCase) ||
                 !Regex.IsMatch(build ?? "", @"^[0-9]{1,20}$") || build.Trim('0').Length == 0)
-                throw new IOException("Steam 安装正在更新，或无法核对安装路径及构建号。");
+                throw new IOException("Steam is updating or the installation path and build could not be verified.");
             return build;
         }
 

@@ -2,9 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:QuickDeploy"
-        Title="至简 · HD2 MOD 管理器 1.0.0（离线版）" Icon="{DynamicResource BrandIcon}"
-        Width="1120" Height="760" MinWidth="880" MinHeight="560"
-        WindowStartupLocation="CenterScreen"
+        Title="Zhijian · HD2 Mod Manager 1.0.0 (Offline)" Icon="{DynamicResource BrandIcon}"
+        Width="1120" Height="760" MinWidth="970" MinHeight="560"
+        Language="en-US" WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}"
         FontFamily="{StaticResource Ui}" FontSize="14"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
@@ -34,46 +34,46 @@
           <Image x:Name="BrandMark" Source="{DynamicResource BrandLogo}" Width="48" Height="48" VerticalAlignment="Center"
                  RenderOptions.BitmapScalingMode="HighQuality"/>
           <StackPanel Grid.Column="1" Margin="14,0,16,0" VerticalAlignment="Center">
-            <TextBlock Text="至简" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource Ink}"/>
-            <TextBlock Text="HD2 MOD 管理器 · 1.0.0 离线版" FontSize="12" Foreground="{DynamicResource Muted}"
+            <TextBlock Text="Zhijian" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource Ink}"/>
+            <TextBlock Text="HD2 Mod Manager · 1.0.0 EN" FontSize="12" Foreground="{DynamicResource Muted}"
                        Margin="0,3,0,0"/>
             <TextBlock x:Name="GamePath" Style="{StaticResource MonoText}" Margin="0,6,0,0"
                        TextTrimming="CharacterEllipsis"/>
           </StackPanel>
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button x:Name="PresetButton" Content="方案 ▾" Style="{StaticResource Ghost}" Margin="0,0,8,0" Click="OpenPresets"/>
-            <Button Content="工具 ▾" Style="{StaticResource Ghost}" Click="OpenTools">
+            <Button x:Name="PresetButton" Content="Profiles ▾" Style="{StaticResource Ghost}" Margin="0,0,8,0" Click="OpenPresets"/>
+            <Button Content="Tools ▾" Style="{StaticResource Ghost}" Click="OpenTools">
               <Button.ContextMenu>
                 <ContextMenu>
-                  <MenuItem Header="重新核对部署状态" Click="RecheckDeployment"/>
-                  <MenuItem Header="检查 Lua 前置…" Click="InspectDependencies"/>
-                  <MenuItem Header="检查已启用 MOD 冲突…" Click="InspectConflicts"/>
-                  <MenuItem Header="查看外部补丁…" Click="ViewExternalPatches"/>
+                  <MenuItem Header="Recheck deployment" Click="RecheckDeployment"/>
+                  <MenuItem Header="Check Lua dependencies…" Click="InspectDependencies"/>
+                  <MenuItem Header="Check enabled mods for conflicts…" Click="InspectConflicts"/>
+                  <MenuItem Header="View external patches…" Click="ViewExternalPatches"/>
                   <Separator/>
-                  <MenuItem Header="打开 MOD 库" Click="OpenModLibrary"/>
-                  <MenuItem Header="设置 MOD 库位置…" Click="ChooseModLibrary"/>
-                  <MenuItem Header="迁移已有 MOD 到当前库…" Click="MoveModLibrary"/>
-                  <MenuItem Header="打开本地副本回收目录" Click="OpenRecycledCopies"/>
-                  <MenuItem Header="Lua 加载器" Click="ChooseLuaLoader"/>
+                  <MenuItem Header="Open mod library" Click="OpenModLibrary"/>
+                  <MenuItem Header="Set library folder…" Click="ChooseModLibrary"/>
+                  <MenuItem Header="Move existing mods to this library…" Click="MoveModLibrary"/>
+                  <MenuItem Header="Open recycled copies" Click="OpenRecycledCopies"/>
+                  <MenuItem Header="Lua loader" Click="ChooseLuaLoader"/>
                   <Separator/>
-                  <MenuItem x:Name="LaunchItem" Header="启动游戏" Click="LaunchGame"/>
+                  <MenuItem x:Name="LaunchItem" Header="Launch game" Click="LaunchGame"/>
                 </ContextMenu>
               </Button.ContextMenu>
             </Button>
-            <Button Content="外观 ▾" Style="{StaticResource Ghost}" Margin="8,0,0,0" Click="OpenAppearance">
+            <Button Content="Appearance ▾" Style="{StaticResource Ghost}" Margin="8,0,0,0" Click="OpenAppearance">
               <Button.ContextMenu>
                 <ContextMenu>
-                  <MenuItem x:Name="LightThemeItem" Header="浅色" IsCheckable="True" Click="ChooseTheme"/>
-                  <MenuItem x:Name="HelldiversThemeItem" Header="绝地潜兵" IsCheckable="True" Click="ChooseTheme"/>
-                  <MenuItem x:Name="DarkThemeItem" Header="深色" IsCheckable="True" Click="ChooseTheme"/>
+                  <MenuItem x:Name="LightThemeItem" Header="Light" IsCheckable="True" Click="ChooseTheme"/>
+                  <MenuItem x:Name="HelldiversThemeItem" Header="Helldivers" IsCheckable="True" Click="ChooseTheme"/>
+                  <MenuItem x:Name="DarkThemeItem" Header="Dark" IsCheckable="True" Click="ChooseTheme"/>
                   <Separator/>
-                  <MenuItem x:Name="CompactItem" Header="紧凑列表" IsCheckable="True" Click="DisplayChanged"/>
-                  <MenuItem x:Name="HoverItem" Header="悬停放大封面" IsCheckable="True" Click="DisplayChanged"/>
-                  <MenuItem x:Name="AnimationItem" Header="部署动画" IsCheckable="True" Click="DisplayChanged"/>
+                  <MenuItem x:Name="CompactItem" Header="Compact list" IsCheckable="True" Click="DisplayChanged"/>
+                  <MenuItem x:Name="HoverItem" Header="Enlarge covers on hover" IsCheckable="True" Click="DisplayChanged"/>
+                  <MenuItem x:Name="AnimationItem" Header="Deployment animation" IsCheckable="True" Click="DisplayChanged"/>
                 </ContextMenu>
               </Button.ContextMenu>
             </Button>
-            <Button Content="选择游戏目录" Style="{StaticResource Ghost}"
+            <Button Content="Select game folder" Style="{StaticResource Ghost}"
                     Click="ChooseGame" Margin="8,0,0,0"/>
           </StackPanel>
         </Grid>
@@ -83,24 +83,24 @@
           <StackPanel>
             <DockPanel LastChildFill="True">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="BatchButton" Content="批量 ▾" Style="{StaticResource Ghost}" MinHeight="32" Padding="10,0" Margin="0,0,8,0"
-                        FontSize="12.5" Click="OpenBatch" ToolTip="按住 Ctrl 或 Shift 多选 MOD，再执行批量操作"/>
-                <Button Content="全部启用" Style="{StaticResource Ghost}" MinHeight="32" Padding="13,0"
+                <Button x:Name="BatchButton" Content="Batch ▾" Style="{StaticResource Ghost}" MinHeight="32" Padding="10,0" Margin="0,0,8,0"
+                        FontSize="12.5" Click="OpenBatch" ToolTip="Ctrl-click or Shift-click to select multiple mods"/>
+                <Button Content="Enable all" Style="{StaticResource Ghost}" MinHeight="32" Padding="13,0"
                         FontSize="12.5" Click="EnableShown"
-                        ToolTip="启用当前列表中的 MOD"/>
-                <Button Content="全部停用" Style="{StaticResource Ghost}" MinHeight="32" Padding="13,0"
+                        ToolTip="Enable all visible mods"/>
+                <Button Content="Disable all" Style="{StaticResource Ghost}" MinHeight="32" Padding="13,0"
                         FontSize="12.5" Click="DisableShown" Margin="8,0,0,0"
-                        ToolTip="停用当前列表中的 MOD"/>
+                        ToolTip="Disable all visible mods"/>
               </StackPanel>
-              <TextBlock Text="MOD 列表" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+              <TextBlock Text="Mods" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
               <StackPanel Orientation="Horizontal" Margin="22,0,0,0" VerticalAlignment="Center">
-                <RadioButton x:Name="All" Content="全部" GroupName="ModFilter"
+                <RadioButton x:Name="All" Content="All" GroupName="ModFilter"
                              Style="{StaticResource Segment}" IsChecked="True" Checked="FilterChanged"/>
-                <RadioButton x:Name="EnabledOnly" Content="已启用" GroupName="ModFilter"
+                <RadioButton x:Name="EnabledOnly" Content="Enabled" GroupName="ModFilter"
                              Style="{StaticResource Segment}" Checked="FilterChanged"/>
-                <RadioButton x:Name="DisabledOnly" Content="已停用" GroupName="ModFilter"
+                <RadioButton x:Name="DisabledOnly" Content="Disabled" GroupName="ModFilter"
                              Style="{StaticResource Segment}" Checked="FilterChanged"/>
-                <Button x:Name="TagFilterButton" Content="标签 ▾" Click="OpenTagFilter"
+                <Button x:Name="TagFilterButton" Content="Tags ▾" Click="OpenTagFilter"
                         Style="{StaticResource Ghost}" MinHeight="32" Padding="13,0" FontSize="12.5"
                         MaxWidth="170" Margin="4,0,0,0"/>
               </StackPanel>
@@ -113,10 +113,10 @@
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
               <Grid Margin="0,0,10,0">
-                <TextBox x:Name="Search" AutomationProperties.Name="搜索 MOD"
-                         ToolTip="搜索 MOD 名称或备注" Style="{StaticResource Input}"
+                <TextBox x:Name="Search" AutomationProperties.Name="Search mods"
+                         ToolTip="Search by name or note" Style="{StaticResource Input}"
                          TextChanged="SearchChanged"/>
-                <TextBlock Text="搜索 MOD 名称或备注" IsHitTestVisible="False" Margin="14,0,0,0"
+                <TextBlock Text="Search by name or note" IsHitTestVisible="False" Margin="14,0,0,0"
                            VerticalAlignment="Center" Foreground="{DynamicResource Subtle}">
                   <TextBlock.Style>
                     <Style TargetType="TextBlock">
@@ -130,15 +130,15 @@
                   </TextBlock.Style>
                 </TextBlock>
               </Grid>
-              <Button Grid.Column="1" Content="同步文件夹" Style="{StaticResource Ghost}"
+              <Button Grid.Column="1" Content="Sync folder" Style="{StaticResource Ghost}"
                       Click="ChooseFolder" Margin="0,0,8,0"/>
-              <Button Grid.Column="2" Content="导入 ▾" Style="{StaticResource Ghost}" Click="OpenImport">
+              <Button Grid.Column="2" Content="Import ▾" Style="{StaticResource Ghost}" Click="OpenImport">
                 <Button.ContextMenu>
                   <ContextMenu>
-                    <MenuItem Header="添加压缩包（ZIP / RAR / 7Z）" Click="ChooseZip"/>
-                    <MenuItem Header="添加单个 MOD 文件夹" Click="ChooseSingle"/>
+                    <MenuItem Header="Add archives (ZIP / RAR / 7Z)" Click="ChooseZip"/>
+                    <MenuItem Header="Add a mod folder" Click="ChooseSingle"/>
                     <Separator/>
-                    <MenuItem Header="导入管理器库（Arsenal / 至简 / Quick Deploy）…" Click="ChooseForeignLibrary"/>
+                    <MenuItem Header="Import library (Arsenal / Zhijian / Quick Deploy)…" Click="ChooseForeignLibrary"/>
                   </ContextMenu>
                 </Button.ContextMenu>
               </Button>
@@ -164,31 +164,31 @@
                        Drop="RowDrop">
                 <ListBox.ContextMenu>
                   <ContextMenu Opened="RowActionsOpened">
-                    <MenuItem Header="启用所选" Tag="batch" Click="BatchEnable"/>
-                    <MenuItem Header="停用所选" Tag="batch" Click="BatchDisable"/>
-                    <MenuItem Header="所选移到最顶端" Tag="batch" Click="BatchTop"/>
-                    <MenuItem Header="所选移到最底端" Tag="batch" Click="BatchBottom"/>
-                    <MenuItem Header="分别打包为 ZIP…" Tag="batch" Click="BatchShare"/>
-                    <MenuItem Header="从列表移除所选…" Tag="batch" Click="BatchRemove"/>
-                    <MenuItem Header="回收所选本地副本…" Tag="batch" Click="BatchRecycle"/>
-                    <MenuItem Header="安装选项" Click="EditOptions"/>
-                    <MenuItem Header="打开 MOD 文件夹" Click="OpenSelectedModFolder"/>
-                    <MenuItem Header="图片预览…" Click="ShowModPreview"/>
-                    <MenuItem Header="设置封面…" Click="ChooseCover"/>
-                    <MenuItem Header="恢复自带封面" Click="ResetCover"/>
-                    <MenuItem Header="编辑备注…" Click="EditNote"/>
-                    <MenuItem Header="打包分享…" Click="ShareMod"/>
-                    <MenuItem x:Name="RenameModItem" Header="修改 MOD 名称…" Click="RenameMod"/>
-                    <MenuItem Header="编辑标签" Click="EditTags"/>
+                    <MenuItem Header="Enable selected" Tag="batch" Click="BatchEnable"/>
+                    <MenuItem Header="Disable selected" Tag="batch" Click="BatchDisable"/>
+                    <MenuItem Header="Move selected to top" Tag="batch" Click="BatchTop"/>
+                    <MenuItem Header="Move selected to bottom" Tag="batch" Click="BatchBottom"/>
+                    <MenuItem Header="Export individual ZIPs…" Tag="batch" Click="BatchShare"/>
+                    <MenuItem Header="Remove selected from list…" Tag="batch" Click="BatchRemove"/>
+                    <MenuItem Header="Recycle selected local copies…" Tag="batch" Click="BatchRecycle"/>
+                    <MenuItem Header="Install options" Click="EditOptions"/>
+                    <MenuItem Header="Open mod folder" Click="OpenSelectedModFolder"/>
+                    <MenuItem Header="Preview image…" Click="ShowModPreview"/>
+                    <MenuItem Header="Set cover…" Click="ChooseCover"/>
+                    <MenuItem Header="Restore original cover" Click="ResetCover"/>
+                    <MenuItem Header="Edit note…" Click="EditNote"/>
+                    <MenuItem Header="Export ZIP…" Click="ShareMod"/>
+                    <MenuItem x:Name="RenameModItem" Header="Rename mod…" Click="RenameMod"/>
+                    <MenuItem Header="Edit tags" Click="EditTags"/>
                     <Separator/>
-                    <MenuItem x:Name="MoveToTopItem" Header="移到最顶端" Click="MoveToTop"/>
-                    <MenuItem Header="向上移动" Click="MoveUp"/>
-                    <MenuItem Header="向下移动" Click="MoveDown"/>
-                    <MenuItem x:Name="MoveToBottomItem" Header="移到最底端" Click="MoveToBottom"/>
+                    <MenuItem x:Name="MoveToTopItem" Header="Move to top" Click="MoveToTop"/>
+                    <MenuItem Header="Move up" Click="MoveUp"/>
+                    <MenuItem Header="Move down" Click="MoveDown"/>
+                    <MenuItem x:Name="MoveToBottomItem" Header="Move to bottom" Click="MoveToBottom"/>
                     <Separator/>
-                    <MenuItem Header="从列表移除…" Click="RemoveMod"/>
-                    <MenuItem Header="回收至简本地副本…" Click="ArchiveCopy"/>
-                    <MenuItem Header="删除 MOD 和硬盘文件…" Click="DeleteModFiles"/>
+                    <MenuItem Header="Remove from list…" Click="RemoveMod"/>
+                    <MenuItem Header="Recycle local copy…" Click="ArchiveCopy"/>
+                    <MenuItem Header="Permanently delete mod files…" Click="DeleteModFiles"/>
                   </ContextMenu>
                 </ListBox.ContextMenu>
                 <ListBox.ItemContainerStyle>
@@ -230,9 +230,9 @@
                                   IsChecked="{Binding Enabled, Mode=OneWay}" Click="ToggleMod"/>
                         <DockPanel Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center">
                           <Button DockPanel.Dock="Left" Style="{StaticResource Ghost}" Width="{DynamicResource CoverSize}" Height="{DynamicResource CoverSize}" MinHeight="0" ToolTipService.InitialShowDelay="420"
-                                  Margin="0,0,10,0" Padding="0" Content="—" ToolTip="MOD 图片预览"
+                                  Margin="0,0,10,0" Padding="0" Content="—" ToolTip="Mod preview"
                                   Loaded="LoadRowPreview" DataContextChanged="RowPreviewChanged" Click="ShowModPreview"
-                                  AutomationProperties.Name="MOD 图片预览"/>
+                                  AutomationProperties.Name="Mod preview"/>
                           <DockPanel VerticalAlignment="Center">
                           <WrapPanel DockPanel.Dock="{DynamicResource BadgeDock}" MaxWidth="{DynamicResource BadgeLimit}" HorizontalAlignment="Left">
                             <Border Margin="0,4,5,0" Padding="7,1" Background="{DynamicResource RedSoft}" CornerRadius="5" ToolTip="{Binding CheckNote}">
@@ -246,7 +246,7 @@
                                   </Style.Triggers>
                                 </Style>
                               </Border.Style>
-                              <TextBlock Text="需检查" Style="{StaticResource TagChipText}" Foreground="{DynamicResource ConflictInk}"/>
+                              <TextBlock Text="Review" Style="{StaticResource TagChipText}" Foreground="{DynamicResource ConflictInk}"/>
                             </Border>
                             <Border Margin="0,4,5,0" Padding="7,1" Background="{DynamicResource Chip}" CornerRadius="5">
                             <Border.Style>
@@ -272,7 +272,7 @@
                                   </Style.Triggers>
                                 </Style>
                               </Border.Style>
-                              <TextBlock Text="冲突" Style="{StaticResource TagChipText}"
+                              <TextBlock Text="Conflict" Style="{StaticResource TagChipText}"
                                          Foreground="{DynamicResource ConflictInk}"/>
                             </Border>
                           </WrapPanel>
@@ -283,19 +283,19 @@
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                           <TextBlock Text="{Binding DeploymentStatus}" Foreground="{DynamicResource Muted}"
                                      FontSize="12" VerticalAlignment="Center" Margin="8,0,8,0"/>
-                          <Button Content="卸载" Click="UninstallMod" Margin="4,0,0,0"
-                                  ToolTip="立即卸载此 MOD 已部署的补丁，保留源文件">
+                          <Button Content="Uninstall" Width="70" FontSize="13" Click="UninstallMod" Margin="4,0,0,0"
+                                  ToolTip="Remove deployed files now and keep the mod in your library">
                             <Button.Style>
                               <Style TargetType="Button" BasedOn="{StaticResource InField}">
                                 <Setter Property="Visibility" Value="Collapsed"/>
                                 <Style.Triggers>
-                                  <DataTrigger Binding="{Binding DeploymentStatus}" Value="已部署">
+                                  <DataTrigger Binding="{Binding DeploymentStatus}" Value="Deployed">
                                     <Setter Property="Visibility" Value="Visible"/>
                                   </DataTrigger>
-                                  <DataTrigger Binding="{Binding DeploymentStatus}" Value="待卸载">
+                                  <DataTrigger Binding="{Binding DeploymentStatus}" Value="Pending removal">
                                     <Setter Property="Visibility" Value="Visible"/>
                                   </DataTrigger>
-                                  <DataTrigger Binding="{Binding DeploymentStatus}" Value="需核对">
+                                  <DataTrigger Binding="{Binding DeploymentStatus}" Value="Check files">
                                     <Setter Property="Visibility" Value="Visible"/>
                                   </DataTrigger>
                                 </Style.Triggers>
@@ -303,7 +303,7 @@
                             </Button.Style>
                           </Button>
                           <Button Style="{StaticResource InField}" Content="⋯" Margin="4,0,0,0"
-                                  ToolTip="安装选项、标签、调整顺序和管理" Click="RowMenu"
+                                  ToolTip="Install options, tags, sorting and more" Click="RowMenu"
                                   VerticalAlignment="Center"/>
                         </StackPanel>
                       </Grid>
@@ -335,9 +335,9 @@
                 Padding="22,14,22,14" Margin="0,16,0,0">
           <DockPanel LastChildFill="True">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-              <Button Style="{StaticResource Danger}" Content="卸载已部署" Click="ReviewRemoval"
+              <Button Style="{StaticResource Danger}" Content="Remove deployed mods" Click="ReviewRemoval"
                       Margin="10,0,0,0"/>
-              <Button x:Name="ApplyButton" Style="{StaticResource Primary}" Content="预览部署"
+              <Button x:Name="ApplyButton" Style="{StaticResource Primary}" Content="Preview deployment"
                       Click="ReviewDeployment" Margin="10,0,0,0"/>
             </StackPanel>
             <TextBlock x:Name="StatusLine" TextWrapping="Wrap" VerticalAlignment="Center"

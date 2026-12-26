@@ -22,7 +22,7 @@ namespace Hd2Mod
 
         internal void StorePreset(string name, bool delete = false)
         {
-            if (string.IsNullOrWhiteSpace(name) || name == UndoName) throw new IOException("请选择其他方案名。");
+            if (string.IsNullOrWhiteSpace(name) || name == UndoName || TagNames.Equals(name, "Before last switch")) throw new IOException("Choose a different profile name.");
             var existed = Presets.TryGetValue(name, out var old);
             if (delete) Presets.Remove(name);
             else Presets[name] = Capture();
@@ -59,7 +59,7 @@ namespace Hd2Mod
 
         internal string LoadPreset(string name)
         {
-            if (!(Presets[name] is List<object> rows)) throw new IOException("方案数据无法读取。");
+            if (!(Presets[name] is List<object> rows)) throw new IOException("Cannot read profile data.");
             var states = rows.Cast<Dictionary<string, object>>().Select(DecodeMod).ToList();
             var byKey = Mods.ToDictionary(m => m.Key);
             int missing = 0;
@@ -91,13 +91,13 @@ namespace Hd2Mod
                 });
             }
             catch { if (existed) Presets[UndoName] = undo; else Presets.Remove(UndoName); throw; }
-            return $"已载入「{name}」 · 启用 {Mods.Count(m => m.Enabled)} · 已移除 {missing} · 方案外停用 {extras} · 请预览部署";
+            return $"Loaded {(name == UndoName ? "Before last switch" : name)} · {Mods.Count(m => m.Enabled)} enabled · {missing} missing · {extras} extra mods disabled · Preview to apply";
         }
 
         internal void Batch(List<Mod> selection, string operation)
         {
             var chosen = new HashSet<Mod>(selection);
-            if (chosen.Count == 0 || !chosen.IsSubsetOf(Mods)) throw new IOException("请重新选择 MOD。");
+            if (chosen.Count == 0 || !chosen.IsSubsetOf(Mods)) throw new IOException("Select the mods again.");
             CommitList(() =>
             {
                 var ordered = Mods.Where(chosen.Contains).ToList();
@@ -111,7 +111,7 @@ namespace Hd2Mod
                         if (operation == "top") Mods.InsertRange(0, ordered);
                         if (operation == "bottom") Mods.AddRange(ordered);
                         break;
-                    default: throw new ArgumentException("未知操作");
+                    default: throw new ArgumentException("Unknown action");
                 }
             });
         }
@@ -137,7 +137,7 @@ namespace Hd2Mod
         internal void ReplaceVersion(Mod old, Mod incoming)
         {
             if (old == null || !Mods.Contains(old) || !Mods.Contains(incoming) || MatchUpdate(incoming) != old)
-                throw new IOException("匹配结果已变化，已保留独立条目。");
+                throw new IOException("Match changed. Kept as a separate entry.");
             var options = Manifest.Merged(LocalFiles.ReadModManifest(incoming), old.Options);
             var custom = !TagNames.Equals(old.Name, Manifest.Read(old.Path).Name);
             var initialKey = incoming.Key;

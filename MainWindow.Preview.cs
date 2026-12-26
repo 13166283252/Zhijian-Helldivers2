@@ -29,7 +29,7 @@ namespace QuickDeploy
         private async void UpdateRowPreview(Button button)
         {
             button.Content = "—";
-            button.ToolTip = "查找预览图片…";
+            button.ToolTip = "Looking for a preview…";
             if (!(button.DataContext is Mod mod)) return;
             var path = mod.Path;
             var cover = mod.Cover;
@@ -46,7 +46,7 @@ namespace QuickDeploy
             }
             var bitmap = await work;
             if (cover != mod.Cover || !ReferenceEquals(button.DataContext, mod) || !Library.TagNames.Equals(path, mod.Path)) return;
-            if (bitmap == null) { button.ToolTip = "右键可设置封面"; return; }
+            if (bitmap == null) { button.ToolTip = "Right-click to set a cover"; return; }
             var thumb = new Image { Source = bitmap, Stretch = Stretch.UniformToFill, ClipToBounds = true };
             thumb.SetResourceReference(WidthProperty, "ThumbSize");
             thumb.SetResourceReference(HeightProperty, "ThumbSize");
@@ -70,12 +70,12 @@ namespace QuickDeploy
             if (busy || !Library.TagNames.Equals(path, mod.Path)) return;
             if (bitmap == null)
             {
-                message = $"「{mod.Name}」没有可用的预览图片。";
+                message = $"No preview available for {mod.Name}.";
                 Refresh();
                 return;
             }
             var preview = new Image { Source = bitmap, Stretch = Stretch.Uniform, Margin = new Thickness(8) };
-            Dialog("MOD 图片预览", mod.Name, preview, "关闭", cancelable: false);
+            Dialog("Mod preview", mod.Name, preview, "Close", cancelable: false);
         }
 
         internal static BitmapImage LoadModPreview(string path, List<ManifestOption> fallback, int width)

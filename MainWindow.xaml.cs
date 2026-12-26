@@ -47,7 +47,7 @@ namespace QuickDeploy
             {
                 if (!busy) return;
                 e.Cancel = true;
-                StatusLine.Text = "操作正在进行，完成后请再关闭至简。";
+                StatusLine.Text = "Please wait for the current task to finish before closing Zhijian.";
             };
             Refresh();
             Loaded += (sender, args) => RefreshDeploymentStatuses();
@@ -92,17 +92,17 @@ namespace QuickDeploy
             }
             else Rows.SelectedItem = selected;
             if (scroll && selected != null && shown.Contains(selected)) Rows.ScrollIntoView(selected);
-            Empty.Text = library.Mods.Count == 0 ? "同步一个解压后的 MOD 文件夹" : shown.Count == 0 ? "没有匹配的 MOD" : "";
-            GamePath.Text = library.Game ?? "尚未选择游戏目录";
+            Empty.Text = library.Mods.Count == 0 ? "Sync a folder or import a mod archive to get started" : shown.Count == 0 ? "No matching mods" : "";
+            GamePath.Text = library.Game ?? "Game folder not selected";
             GamePath.ToolTip = library.Game;
             var tagLabel = new TextBlock
             {
-                Text = (tagFilter ?? "标签") + " ▾", MaxWidth = 125, TextTrimming = TextTrimming.CharacterEllipsis,
+                Text = (tagFilter == "冲突" ? "Conflict" : tagFilter ?? "Tags") + " ▾", MaxWidth = 125, TextTrimming = TextTrimming.CharacterEllipsis,
             };
-            tagLabel.SetResourceReference(TextBlock.ForegroundProperty, Library.TagNames.Equals(tagFilter, "冲突") ? "ConflictInk" : "Ink");
+            tagLabel.SetResourceReference(TextBlock.ForegroundProperty, (tagFilter == "冲突" || Library.TagNames.Equals(tagFilter, "Conflict")) ? "ConflictInk" : "Ink");
             TagFilterButton.Content = tagLabel;
-            TagFilterButton.ToolTip = tagFilter ?? "按标签筛选或管理标签";
-            StatusLine.Text = message ?? $"{library.Mods.Count} 个 MOD · {library.Mods.Count(m => m.Enabled)} 个已启用";
+            TagFilterButton.ToolTip = tagFilter ?? "Filter or manage tags";
+            StatusLine.Text = message ?? $"{library.Mods.Count} mods · {library.Mods.Count(m => m.Enabled)} enabled";
         }
 
         private void SearchChanged(object sender, TextChangedEventArgs e) => Refresh();
@@ -184,7 +184,7 @@ namespace QuickDeploy
             if (target != null)
             {
                 Rows.SelectedItem = target;
-                StatusLine.Text = "松开鼠标，将 MOD 移动到“" + target.Name + "”附近";
+                StatusLine.Text = "Drop near “" + target.Name + "”";
             }
         }
 
@@ -229,7 +229,7 @@ namespace QuickDeploy
             if (busy) return;
             busy = true;
             Surface.IsEnabled = false;
-            StatusLine.Text = "处理中…";
+            StatusLine.Text = "Working…";
             try { message = await Task.Run(action); }
             catch (Exception error) { message = error.Message; }
             finally
@@ -264,7 +264,7 @@ namespace QuickDeploy
                     var asked = Dispatcher.Invoke(() => AskArchivePassword(Path.GetFileName(path), error.Message, retry));
                     if (asked == null)
                     {
-                        skipped.Add(Path.GetFileName(path) + " · 已取消密码输入。");
+                        skipped.Add(Path.GetFileName(path) + " · Password entry cancelled.");
                         return false;
                     }
                     password = asked;
@@ -277,13 +277,13 @@ namespace QuickDeploy
             var panel = new StackPanel();
             panel.Children.Add(new TextBlock
             {
-                Text = "压缩包：" + fileName,
+                Text = "Archive · " + fileName,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 8),
             });
             panel.Children.Add(new TextBlock
             {
-                Text = retry ? "密码不正确，请重试。取消会跳过这个压缩包。" : "该压缩包带有密码，请输入密码后继续解压。",
+                Text = retry ? "Incorrect password. Try again or cancel to skip this archive." : "Enter the archive password to continue.",
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = (Brush)FindResource("Muted"),
                 Margin = new Thickness(0, 0, 0, 12),
@@ -298,7 +298,7 @@ namespace QuickDeploy
                     Foreground = (Brush)FindResource("Muted"),
                 });
             box.Focus();
-            return Dialog("加密压缩包", "输入压缩包密码", panel, "解压") ? box.Password : null;
+            return Dialog("Encrypted archive", "Archive password", panel, "Extract") ? box.Password : null;
         }
 
         private static string PickFolder(string description, string initial = null, bool allowNew = false)
@@ -313,24 +313,24 @@ namespace QuickDeploy
 
         private void ChooseGame(object sender, RoutedEventArgs e)
         {
-            var folder = PickFolder("选择 Helldivers 2 游戏目录");
+            var folder = PickFolder("Select your HELLDIVERS 2 installation folder");
             if (folder == null) return;
             Update(() => library.SetGame(folder));
         }
 
         private void ChooseModLibrary(object sender, RoutedEventArgs e)
         {
-            var folder = PickFolder("选择以后解压导入 MOD 的存放位置。已有 MOD 会继续使用原目录。",
+            var folder = PickFolder("Choose where to extract new mods. Existing mods will stay in place.",
                 library.ArchiveRoot, allowNew: true);
             if (folder == null) return;
             try
             {
                 library.SetArchiveRoot(folder);
-                message = "新的 MOD 库位置 · " + library.ArchiveRoot;
+                message = "New library folder · " + library.ArchiveRoot;
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException)
             {
-                message = "无法设置 MOD 库位置 · " + error.Message;
+                message = "Cannot set library folder · " + error.Message;
             }
             Refresh();
         }
@@ -340,17 +340,17 @@ namespace QuickDeploy
             await RunAsync(() =>
             {
                 var moves = LibraryMigration.Review(library);
-                if (moves.Count == 0) return "没有可迁移的已解压 MOD。请先设置新的 MOD 库位置。";
+                if (moves.Count == 0) return "No extracted mods to move. Choose a new library folder first.";
                 var count = moves.Sum(move => move.Mods.Count);
-                var confirmed = Dispatcher.Invoke(() => ShowPaths("迁移已有 MOD",
-                    $"把 {count} 个 MOD 迁移到当前库。校验通过并保存新路径后，至简会清理旧副本。" +
+                var confirmed = Dispatcher.Invoke(() => ShowPaths("Move existing mods",
+                    $"Move {count} mods to the current library? Old copies will be removed after verification and saving the new paths." +
                     Environment.NewLine + library.ArchiveRoot, moves.Select(move => move.Display), true));
-                if (!confirmed) return "已取消迁移。";
+                if (!confirmed) return "Migration cancelled.";
                 var leftovers = LibraryMigration.Apply(library, moves);
                 if (leftovers.Count > 0)
-                    Dispatcher.Invoke(() => ShowPaths("旧副本仍保留", "新路径已保存。以下旧目录还有未清理的文件。", leftovers, false));
-                return $"已迁移 {count} 个 MOD，启停与安装选项已保留。" +
-                    (leftovers.Count == 0 ? "" : $" 有 {leftovers.Count} 个旧目录未完全清理。");
+                    Dispatcher.Invoke(() => ShowPaths("Old copies retained", "New paths saved. Files remain in the folders below.", leftovers, false));
+                return $"Moved {count} mods. Enabled states and install options preserved." +
+                    (leftovers.Count == 0 ? "" : $" {leftovers.Count} folders still contain files.");
             });
         }
 
@@ -365,7 +365,7 @@ namespace QuickDeploy
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException
                 || error is ArgumentException || error is Win32Exception || error is InvalidOperationException)
             {
-                message = "无法打开 MOD 库文件夹：" + error.Message;
+                message = "Cannot open library folder · " + error.Message;
                 Refresh();
             }
         }
@@ -397,7 +397,7 @@ namespace QuickDeploy
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
             {
-                message = "无法保存外观设置 · " + error.Message;
+                message = "Cannot save appearance settings · " + error.Message;
                 Refresh();
             }
         }
@@ -423,7 +423,7 @@ namespace QuickDeploy
                         Path = mod.Path, Name = mod.Name, Enabled = mod.Enabled, LuaLoader = mod.LuaLoader,
                         LooseOnly = mod.LooseOnly, Options = mod.Options, Layout = mod.Layout, PreviousPaths = mod.PreviousPaths,
                     }).ToList();
-                    foreach (var mod in library.Mods) mod.DeploymentStatus = game == null ? "未选游戏目录" : "正在核对";
+                    foreach (var mod in library.Mods) mod.DeploymentStatus = game == null ? "No game folder" : "Checking…";
                     if (mods.Count == 0) return;
                     var detected = library.Mods.Select(m => m.Analysis).ToArray();
                     if (fullScanPending || detected.Any(a => a == null))
@@ -452,7 +452,7 @@ namespace QuickDeploy
                         error is FormatException || error is ArgumentException) { }
                     if (revision != deploymentRevision || busy) continue;
                     foreach (var mod in library.Mods)
-                        mod.DeploymentStatus = statuses != null && statuses.TryGetValue(mod.Path, out var status) ? status : "需核对";
+                        mod.DeploymentStatus = statuses != null && statuses.TryGetValue(mod.Path, out var status) ? status : "Check files";
                 }
                 while (revision != deploymentRevision && !busy);
             }
@@ -463,13 +463,13 @@ namespace QuickDeploy
         {
             await RunAsync(() =>
             {
-                if (string.IsNullOrEmpty(library.Game)) return "请先选择游戏目录。";
+                if (string.IsNullOrEmpty(library.Game)) return "Select the game folder first.";
                 var game = library.Game;
                 var files = new Deployment(game).UnregisteredPatches();
-                if (files.Count == 0) return "当前未发现账本之外的补丁。";
-                Dispatcher.Invoke(() => ShowPaths("外部补丁", "以下文件在当前部署账本之外，可能由其他管理器使用。",
+                if (files.Count == 0) return "No unregistered patches found.";
+                Dispatcher.Invoke(() => ShowPaths("External patches", "These files are outside the current deployment record and may belong to another manager.",
                     files.Select(name => Path.Combine(game, "data", name)), false));
-                return $"发现 {files.Count} 个外部补丁。";
+                return $"Found {files.Count} external patches.";
             });
         }
 
@@ -480,7 +480,7 @@ namespace QuickDeploy
             if (Directory.Exists(folder)) OpenFolder(folder);
             else
             {
-                message = "回收目录目前为空。";
+                message = "No recycled copies found.";
                 Refresh();
             }
         }
@@ -489,14 +489,14 @@ namespace QuickDeploy
             if (!(Rows.SelectedItem is Mod mod)) return;
             if (!Directory.Exists(mod.Path))
             {
-                message = "找不到 MOD 文件夹：" + mod.Path;
+                message = "Mod folder not found · " + mod.Path;
                 Refresh();
                 return;
             }
             try { OpenFolder(mod.Path); }
             catch (Exception error) when (error is Win32Exception || error is InvalidOperationException)
             {
-                message = "无法打开 MOD 文件夹：" + error.Message;
+                message = "Cannot open mod folder · " + error.Message;
                 Refresh();
             }
         }
@@ -506,9 +506,9 @@ namespace QuickDeploy
             if (!(Rows.SelectedItem is Mod mod)) return;
             var picker = new SaveFileDialog
             {
-                Title = "将「" + mod.Name + "」打包为 ZIP",
+                Title = "Export “" + mod.Name + "” as ZIP",
                 FileName = Library.SafeFolderName(mod.Name) + "-MOD.zip",
-                Filter = "ZIP 压缩包 (*.zip)|*.zip", AddExtension = true, DefaultExt = ".zip", OverwritePrompt = true,
+                Filter = "ZIP archive (*.zip)|*.zip", AddExtension = true, DefaultExt = ".zip", OverwritePrompt = true,
             };
             if (picker.ShowDialog(this) != true) return;
             await RunAsync(() =>
@@ -516,7 +516,7 @@ namespace QuickDeploy
                 var destination = LocalFiles.CheckPath(picker.FileName);
                 var id = HardLinks.Read(destination, false).Id;
                 ModShare.Export(mod, destination, id);
-                return "已生成分享 ZIP · " + destination;
+                return "Sharing ZIP created · " + destination;
             });
         }
 
@@ -553,7 +553,7 @@ namespace QuickDeploy
             if (candidates.Count == 0) candidates = library.Mods.ToList();
             if (candidates.Count == 0)
             {
-                message = "MOD 库为空，先导入 Lua 加载器。";
+                message = "Import a Lua loader first.";
                 Refresh();
                 return;
             }
@@ -561,8 +561,8 @@ namespace QuickDeploy
             panel.Children.Add(new TextBlock
             {
                 Text = library.Mods.Any(LooksLikeLuaLoader)
-                    ? "检测到以下 Lua 加载器候选："
-                    : "未自动识别到加载器，请手动选择：",
+                    ? "Detected Lua loader candidates"
+                    : "No loader detected. Select one manually.",
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 8),
             });
@@ -570,17 +570,17 @@ namespace QuickDeploy
             {
                 ItemsSource = candidates,
                 DisplayMemberPath = "Name",
-                MinHeight = 240,
+                Height = 198,
             };
             list.SelectedItem = candidates.FirstOrDefault(m => m.LuaLoader) ?? candidates[0];
             panel.Children.Add(list);
             panel.Children.Add(new TextBlock
             {
-                Text = "选中的加载器会自动启用，并移动到部署顺序的最后；同一时间只保留一个 Lua 加载器。",
+                Text = "The selected loader will be enabled and moved to the end of the deployment order. Only one mod can be marked as the loader.",
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 8, 0, 0),
             });
-            if (!Dialog("Lua 加载器", "选择部署时使用的 Lua 加载器", panel, "保存")) return;
+            if (!Dialog("Lua loader", "Choose the Lua loader to deploy", panel, "Save")) return;
             var chosen = list.SelectedItem as Mod;
             if (chosen == null) return;
             if (!Update(() =>
@@ -591,19 +591,19 @@ namespace QuickDeploy
                 library.Mods.Remove(chosen);
                 library.Mods.Add(chosen);
             }, chosen, true, true)) return;
-            message = "Lua 加载器：" + chosen.Name + "（部署时排在最后）";
+            message = "Lua loader · " + chosen.Name + " (deploys last)";
             Refresh(chosen, true);
         }
 
         private async void ChooseFolder(object sender, RoutedEventArgs e)
         {
-            var folder = PickFolder("选择存放已解压 MOD 的文件夹");
+            var folder = PickFolder("Select a folder containing extracted mods");
             if (folder != null) await Import(new[] { folder }, true);
         }
 
         private async void ChooseSingle(object sender, RoutedEventArgs e)
         {
-            var folder = PickFolder("选择单个 MOD 的文件夹");
+            var folder = PickFolder("Select a single mod folder");
             if (folder != null) await Import(new[] { folder }, false);
         }
 
@@ -619,7 +619,7 @@ namespace QuickDeploy
         {
             var picker = new OpenFileDialog
             {
-                Filter = "MOD 压缩包 (*.zip;*.rar;*.7z)|*.zip;*.rar;*.7z|所有文件 (*.*)|*.*",
+                Filter = "Mod archives (*.zip;*.rar;*.7z)|*.zip;*.rar;*.7z|All files (*.*)|*.*",
                 Multiselect = true,
             };
             if (picker.ShowDialog(this) == true) await Import(picker.FileNames, false);
@@ -634,7 +634,7 @@ namespace QuickDeploy
                     ? arsenal
                     : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 FileName = "hd2a_data.json",
-                Filter = "MOD 管理器库 (*.json)|*.json|所有文件 (*.*)|*.*",
+                Filter = "Mod libraries (*.json)|*.json|All files (*.*)|*.*",
             };
             if (picker.ShowDialog(this) != true) return;
             await RunAsync(() =>
@@ -671,7 +671,7 @@ namespace QuickDeploy
                             if (OfferUpdate(library.Mods.Last())) updated++;
                         }
                     }
-                    else skipped.Add(Path.GetFileName(path) + " · 支持 ZIP / RAR / 7Z 和文件夹。");
+                    else skipped.Add(Path.GetFileName(path) + " · Supported formats include ZIP, RAR, 7Z and folders.");
                 }
                 catch (Exception error) when (error is IOException || error is FormatException || error is UnauthorizedAccessException
                     || error is ArgumentException || error is NotSupportedException)
@@ -680,13 +680,13 @@ namespace QuickDeploy
                 }
             }
             library.Save();
-            return ImportResult(count - updated, skipped) + (updated == 0 ? "" : $" · 已更新 {updated} 个，请预览部署");
+            return ImportResult(count - updated, skipped) + (updated == 0 ? "" : $" · Updated {updated} · Preview deployment to apply");
         });
 
         private string ImportResult(int count, List<string> skipped)
         {
-            var summary = $"{library.Mods.Count} 个 MOD · 新增 {count}" + (skipped.Count == 0 ? "" : $" · 跳过 {skipped.Count}");
-            if (skipped.Count > 0) Dispatcher.Invoke(() => ShowPaths("导入结果", summary, skipped, false));
+            var summary = $"{library.Mods.Count} mods · Added {count}" + (skipped.Count == 0 ? "" : $" · Skipped {skipped.Count}");
+            if (skipped.Count > 0) Dispatcher.Invoke(() => ShowPaths("Import results", summary, skipped, false));
             return summary;
         }
 
@@ -730,7 +730,7 @@ namespace QuickDeploy
             try
             {
                 if (!library.MoveMod(mod, destination)) return;
-                message = $"已调整「{mod.Name}」的顺序。";
+                message = $"Moved “{mod.Name}”.";
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
             {
@@ -744,14 +744,14 @@ namespace QuickDeploy
         {
             if (!(Rows.SelectedItem is Mod mod)) return;
             var editor = new TextBox { Text = mod.Name, MinHeight = 34 };
-            System.Windows.Automation.AutomationProperties.SetName(editor, "MOD 名称");
+            System.Windows.Automation.AutomationProperties.SetName(editor, "Mod name");
             editor.Loaded += (s, args) => { editor.Focus(); editor.SelectAll(); };
             var errorLabel = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(1, 8, 1, 0) };
             errorLabel.SetResourceReference(TextBlock.ForegroundProperty, "ConflictInk");
             var content = new StackPanel { Margin = new Thickness(5) };
             content.Children.Add(editor);
             content.Children.Add(errorLabel);
-            if (!Dialog("修改 MOD 名称", "输入新的显示名称", content, "保存", width: 460, height: 230,
+            if (!Dialog("Rename mod", "Enter a new display name", content, "Save", width: 460, height: 265,
                 confirmAction: () =>
                 {
                     try { library.RenameMod(mod, editor.Text); return true; }
@@ -762,19 +762,19 @@ namespace QuickDeploy
                         return false;
                     }
                 })) return;
-            message = $"已更新 MOD 名称为「{mod.Name}」。";
+            message = $"Renamed to “{mod.Name}”.";
             Refresh(mod, true);
         }
 
         private void RemoveMod(object sender, RoutedEventArgs e)
         {
             if (!(Rows.SelectedItem is Mod mod)) return;
-            if (MessageBox.Show(this, $"从列表移除「{mod.Name}」？源文件和游戏文件会保留。",
-                "从列表移除", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+            if (MessageBox.Show(this, $"Remove “{mod.Name}” from the list? Source and game files will stay intact.",
+                "Remove from list", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
             try
             {
                 ModDeletion.RemoveReference(library, mod);
-                message = $"已从列表移除「{mod.Name}」。";
+                message = $"Removed “{mod.Name}” from the list.";
             }
             catch (Exception error) { message = error.Message; }
             Refresh();
@@ -786,13 +786,13 @@ namespace QuickDeploy
             if (!((sender as FrameworkElement)?.DataContext is Mod mod)) return;
             await RunAsync(() =>
             {
-                if (string.IsNullOrEmpty(library.Game)) return "请先选择游戏目录。";
-                if (Deploy.GameRunning()) return "游戏正在运行。退出游戏后再点「卸载」。";
+                if (string.IsNullOrEmpty(library.Game)) return "Select the game folder first.";
+                if (Deploy.GameRunning()) return "Close the game before uninstalling.";
                 var deployment = new Deployment(library.Game, Deploy.GameRunning, fingerprints);
-                if (deployment.RecoveryNeeded) return "上次部署未完成，请先从「预览部署」恢复。";
+                if (deployment.RecoveryNeeded) return "Recover the interrupted deployment from Preview deployment first.";
                 var empty = Array.Empty<Mod>();
                 var review = deployment.ReviewUninstall(mod);
-                if (!review.NeedsConfirmation) return $"「{mod.Name}」没有已部署的补丁。";
+                if (!review.NeedsConfirmation) return $"No deployed patches for “{mod.Name}”.";
                 deployment.Apply(empty, review);
                 if (mod.Enabled)
                 {
@@ -800,10 +800,10 @@ namespace QuickDeploy
                     try { library.Save(); }
                     catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
                     {
-                        return $"「{mod.Name}」已卸载，但停用状态保存失败 · " + error.Message;
+                        return $"Uninstalled “{mod.Name}” but could not save its disabled state · " + error.Message;
                     }
                 }
-                return $"已卸载「{mod.Name}」，源文件已保留。";
+                return $"Uninstalled “{mod.Name}”. Source files preserved.";
             });
         }
 
@@ -812,13 +812,13 @@ namespace QuickDeploy
             if (!(Rows.SelectedItem is Mod mod)) return;
             if (string.IsNullOrEmpty(mod.ManagedArchive))
             {
-                message = "仅可回收由本版本解压并登记的本地副本。";
+                message = "Only local copies extracted and registered by Zhijian can be recycled.";
                 Refresh();
                 return;
             }
-            if (MessageBox.Show(this, $"将「{mod.Name}」移到本地回收目录，并从列表移除？游戏文件会保留。",
-                "回收本地副本", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
-            await RunAsync(() => "已回收本地副本 · " + ModDeletion.ArchiveCopy(library, mod));
+            if (MessageBox.Show(this, $"Move “{mod.Name}” to the local recovery folder and remove it from the list? Game files will stay intact.",
+                "Recycle local copies", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+            await RunAsync(() => "Recycled local copy · " + ModDeletion.ArchiveCopy(library, mod));
         }
 
         private async void DeleteModFiles(object sender, RoutedEventArgs e)
@@ -827,15 +827,15 @@ namespace QuickDeploy
             await RunAsync(() =>
             {
                 var source = ModDeletion.ReviewDiskDeletion(library, mod);
-                var summary = $"永久删除「{mod.Name}」的整个文件夹及其中所有文件，并从列表移除？{Environment.NewLine}{Environment.NewLine}" +
-                    source + Environment.NewLine + Environment.NewLine + "文件不会进入回收站。";
+                var summary = $"Permanently delete the entire folder for “{mod.Name}”, including all files, and remove it from the list?{Environment.NewLine}{Environment.NewLine}" +
+                    source + Environment.NewLine + Environment.NewLine + "Files will bypass the Recycle Bin.";
                 if (string.IsNullOrEmpty(mod.ManagedArchive))
-                    summary += Environment.NewLine + "这是外部源文件夹。请确认其他管理器无需使用这份文件。";
-                var confirm = Dispatcher.Invoke(() => MessageBox.Show(this, summary, "删除 MOD 和硬盘文件",
+                    summary += Environment.NewLine + "This is an external source folder. Make sure no other manager needs these files.";
+                var confirm = Dispatcher.Invoke(() => MessageBox.Show(this, summary, "Permanently delete mod files",
                     MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes);
-                if (!confirm) return "已取消。";
+                if (!confirm) return "Cancelled.";
                 ModDeletion.DeleteFromDisk(library, mod, source);
-                return $"已删除「{mod.Name}」和硬盘文件。";
+                return $"Deleted “{mod.Name}” and its files.";
             });
         }
         private static readonly string[] PreviewImageExtensions =
@@ -951,7 +951,7 @@ namespace QuickDeploy
             {
                 var manifest = LocalFiles.ReadModManifest(mod);
                 var choices = Manifest.Merged(manifest, mod.Options);
-                if (choices.Count == 0) { message = "此 MOD 没有安装选项。"; Refresh(); return; }
+                if (choices.Count == 0) { message = "This mod has no install options."; Refresh(); return; }
 
                 var optionsPanel = new StackPanel();
                 var grid = new Grid();
@@ -969,7 +969,7 @@ namespace QuickDeploy
 
                 var previewTitle = new TextBlock
                 {
-                    Text = "图片预览", FontWeight = FontWeights.SemiBold,
+                    Text = "Image preview", FontWeight = FontWeights.SemiBold,
                     Foreground = (Brush)FindResource("Ink"), TextWrapping = TextWrapping.Wrap,
                 };
                 var previewImage = new Image
@@ -979,7 +979,7 @@ namespace QuickDeploy
                 };
                 var previewMissing = new TextBlock
                 {
-                    Text = "此安装选项没有可用图片", Foreground = (Brush)FindResource("Muted"),
+                    Text = "No image for this option", Foreground = (Brush)FindResource("Muted"),
                     TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 18, 0, 18),
                     HorizontalAlignment = HorizontalAlignment.Center,
                 };
@@ -1020,13 +1020,13 @@ namespace QuickDeploy
                     var option = index < manifest.Options.Count ? manifest.Options[index] : new ManifestOption { Name = choice.Name };
                     var box = new CheckBox
                     {
-                        Content = choice.Name, IsChecked = choice.Enabled,
+                        Content = choice.Name == "安装选项" ? "Install options" : choice.Name, IsChecked = choice.Enabled,
                         Margin = new Thickness(0, 6, 0, 5), VerticalAlignment = VerticalAlignment.Center,
                     };
                     optionsPanel.Children.Add(box);
                     var variants = choice.Subs.Count > 0 ? new ComboBox
                     {
-                        ItemsSource = new[] { "无" }.Concat(choice.Subs.Select(s => s.Name)),
+                        ItemsSource = new[] { "None" }.Concat(choice.Subs.Select(s => s.Name)),
                         SelectedIndex = choice.Subs.FindIndex(s => s.Enabled) + 1,
                         Margin = new Thickness(22, 0, 0, 8),
                     } : null;
@@ -1043,7 +1043,7 @@ namespace QuickDeploy
                         previewImage.Source = image;
                         previewImage.Visibility = image == null ? Visibility.Collapsed : Visibility.Visible;
                         previewMissing.Visibility = image == null ? Visibility.Visible : Visibility.Collapsed;
-                        previewTitle.Text = choice.Name + (selected == null ? "" : " · " + selected.Name);
+                        previewTitle.Text = (choice.Name == "安装选项" ? "Install options" : choice.Name) + (selected == null ? "" : " · " + selected.Name);
                         previewCaption.Text = path == null ? "" : Path.GetFileName(path);
                         previewCaption.ToolTip = path;
                     }
@@ -1067,7 +1067,7 @@ namespace QuickDeploy
                 }
                 firstPreview?.Invoke();
 
-                if (Dialog("安装选项", mod.Name, grid, "保存"))
+                if (Dialog("Install options", mod.Name, grid, "Save"))
                     Update(() => mod.Options = choices, mod);
             }
             catch (Exception error) { message = error.Message; Refresh(); }
@@ -1083,16 +1083,16 @@ namespace QuickDeploy
         {
             try
             {
-                if (Deploy.GameRunning()) message = "游戏已在运行。";
+                if (Deploy.GameRunning()) message = "The game is already running.";
                 else
                 {
                     using (Process.Start(SteamLaunchInfo())) { }
-                    message = "已请求 Steam 启动游戏。";
+                    message = "Launch requested through Steam.";
                 }
             }
             catch (Exception error) when (error is Win32Exception || error is InvalidOperationException)
             {
-                message = "无法通过 Steam 启动游戏，请检查 Steam 客户端。";
+                message = "Cannot launch via Steam. Check the Steam client.";
             }
             Refresh();
         }
@@ -1103,16 +1103,16 @@ namespace QuickDeploy
         private static IEnumerable<string> ConflictLines(IEnumerable<Deploy.Clash> conflicts) =>
             conflicts.OrderBy(c => c.Same ? 2 : c.Type == Deploy.LuaType ? 0 : 1)
                 .GroupBy(c => new { c.Category, Chain = string.Join(" → ", c.Mods) })
-                .Select(g => $"{g.Key.Category} ×{g.Count()}  {g.Key.Chain}  ·  示例 ID {g.First().Id:X16}");
+                .Select(g => $"{g.Key.Category} ×{g.Count()}  {g.Key.Chain}  ·  Example ID {g.First().Id:X16}");
 
         private async void InspectDependencies(object sender, RoutedEventArgs e)
         {
             await RunAsync(() =>
             {
                 var lines = ModAnalysis.Report(library.Mods.Where(m => m.Enabled).ToList(), false);
-                if (lines.Count == 0) return "已启用的补丁中未发现 Lua 资源。";
-                Dispatcher.Invoke(() => ShowPaths("Lua 前置检查", "按已启用的补丁及安装选项检查 MDL3 和 HD2 Data Hub。仅核对组件是否存在，版本要求请对照作者说明。", lines, false));
-                return "已检查当前启用的 Lua MOD。";
+                if (lines.Count == 0) return "No Lua resources found in enabled patches.";
+                Dispatcher.Invoke(() => ShowPaths("Lua dependency check", "Checks enabled mods and install options for MDL3 and HD2 Data Hub. Verify version requirements with the mod author.", lines, false));
+                return "Checked enabled Lua mods.";
             });
         }
 
@@ -1121,29 +1121,29 @@ namespace QuickDeploy
             await RunAsync(() =>
             {
                 var enabled = library.Mods.Where(m => m.Enabled).OrderBy(m => m.LuaLoader).ToList();
-                if (enabled.Count == 0) return "没有启用的 MOD。";
+                if (enabled.Count == 0) return "No mods enabled.";
                 var wanted = Deploy.Planned(enabled);
                 var unreadable = wanted.Count(w => Deploy.Patch.IsMatch(w.Name) && Deploy.Rows(w.Src).Count == 0);
                 var clashes = Deploy.Clashes(wanted);
-                var summary = clashes.Count == 0 ? "可读取的资源中未发现重叠。" : ConflictSummary(clashes);
-                if (unreadable > 0) summary += $" · {unreadable} 个补丁为空或无法解析";
-                Dispatcher.Invoke(() => ShowPaths("已启用 MOD 冲突检查", summary +
-                    "\n箭头表示部署顺序。重复资源内容一致，覆盖结果以游戏为准。", ConflictLines(clashes), false));
+                var summary = clashes.Count == 0 ? "No overlapping resources found in readable patches." : ConflictSummary(clashes);
+                if (unreadable > 0) summary += $" · {unreadable} empty or unreadable patches";
+                Dispatcher.Invoke(() => ShowPaths("Enabled mod conflicts", summary +
+                    "\nArrows show deployment order. Identical resources match byte for byte. Actual overrides depend on the game.", ConflictLines(clashes), false));
                 return summary;
             });
         }
 
         private Task DeployChanges(bool remove) => RunAsync(() =>
         {
-            if (string.IsNullOrEmpty(library.Game)) return "请先选择游戏目录。";
+            if (string.IsNullOrEmpty(library.Game)) return "Select the game folder first.";
             var deployment = new Deployment(library.Game, Deploy.GameRunning, fingerprints);
             if (deployment.RecoveryNeeded)
             {
-                var repair = Dispatcher.Invoke(() => MessageBox.Show(this, "上次部署未完成。修复后请重新预览。",
-                    "修复部署", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK);
-                if (!repair) return "上次部署待修复。";
+                var repair = Dispatcher.Invoke(() => MessageBox.Show(this, "Recover the interrupted deployment? Preview again after recovery.",
+                    "Recover deployment", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK);
+                if (!repair) return "Recovery pending.";
                 deployment.Recover();
-                return "已修复上次部署。";
+                return "Deployment recovered.";
             }
 
             var desired = remove ? new List<Mod>() : library.Mods;
@@ -1151,37 +1151,37 @@ namespace QuickDeploy
             var warnings = review.Warnings;
             if (!review.NeedsConfirmation)
             {
-                if (warnings.Count > 0) Dispatcher.Invoke(() => ShowPaths("部署检查", "没有文件变更，以下项目仍需核对。", warnings, false));
-                return "游戏目录没有待部署变更。";
+                if (warnings.Count > 0) Dispatcher.Invoke(() => ShowPaths("Deployment check", "No file changes. Review these items.", warnings, false));
+                return "No deployment changes needed.";
             }
             var counts = string.Join(" · ", review.Changes.GroupBy(c => c.Kind).Select(group => $"{group.Key} {group.Count()}"));
-            var title = remove ? "确认卸载已部署" : "确认硬链接部署";
+            var title = remove ? "Confirm removal of all deployed mods" : "Confirm hard-link deployment";
             if (review.Changes.Any(c => c.Repair))
-                counts += "\n修复将用至简硬链接替换内容相同的独立文件。若仍在使用其他管理器，请取消。";
-            if (review.Conflicts.Count > 0) counts += "\n" + ConflictSummary(review.Conflicts) + " · 箭头表示部署顺序";
-            if (warnings.Count > 0) counts += $"\n{warnings.Count} 个 MOD 需检查，详见下方提示。";
+                counts += "\nRepair replaces independent copies with identical hard links. Cancel if another manager still uses these files.";
+            if (review.Conflicts.Count > 0) counts += "\n" + ConflictSummary(review.Conflicts) + " · Arrows show deployment order";
+            if (warnings.Count > 0) counts += $"\nReview the warnings below for {warnings.Count} mods.";
             var details = warnings.Concat(ConflictLines(review.Conflicts))
                 .Concat(review.Changes.Select(c => $"{c.Kind}  {c.Name}{(c.Mod == null ? "" : "  ·  " + c.Mod)}")).ToList();
-            var build = review.Build == null ? "此路径没有可核对的 Steam 构建号。" : "Steam 构建 " + review.Build;
+            var build = review.Build == null ? "Steam build unavailable for this path." : "Steam build " + review.Build;
             if (review.Token != null && review.PreviousBuild != review.Build)
             {
-                build += $" · 账本由 {review.PreviousBuild ?? "未绑定"} 迁移";
-                details.AddRange(review.Files.Keys.Select(name => "迁移归属  " + name));
+                build += $" · Migrating from {review.PreviousBuild ?? "unbound"}";
+                details.AddRange(review.Files.Keys.Select(name => "Update ownership · " + name));
             }
             if (details.Count == 0)
             {
-                details.Add("记录已核对的归属和安装信息。");
+                details.Add("Save verified ownership and installation details.");
                 details.AddRange(review.Files.Keys);
             }
             if (!Dispatcher.Invoke(() => ShowPaths(title, string.Join(Environment.NewLine,
                 new[] { counts, library.Game, build }.Where(text => !string.IsNullOrEmpty(text))), details, true)))
-                return "已取消。";
+                return "Cancelled.";
             var elapsed = Stopwatch.StartNew();
             var count = remove || !appearance.Animation ? deployment.Apply(desired, review) : ApplyWithAnimation(deployment, desired, review);
             elapsed.Stop();
-            var duration = $" · 用时 {elapsed.Elapsed.TotalSeconds:0.00} 秒";
-            if (count == 0) return "已更新部署归属记录。" + duration;
-            return (remove ? $"已卸载 {count} 个补丁文件，列表配置已保留" : $"已部署 {count} 项文件变更") + duration;
+            var duration = $" · {elapsed.Elapsed.TotalSeconds:0.00} s";
+            if (count == 0) return "Deployment record updated." + duration;
+            return (remove ? $"Removed {count} patches. Library settings retained" : $"Applied {count} file changes") + duration;
         });
 
         private int ApplyWithAnimation(Deployment deployment, IEnumerable<Mod> desired, DeploymentReview review)
@@ -1205,7 +1205,7 @@ namespace QuickDeploy
         {
             var list = new ListBox { ItemsSource = items.ToList(), HorizontalContentAlignment = HorizontalAlignment.Stretch };
             ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Auto);
-            return Dialog(title, summary, list, confirm ? "确认" : "知道了");
+            return Dialog(title, summary, list, confirm ? "Confirm" : "OK");
         }
 
         private bool Dialog(string title, string summary, UIElement content, string confirm, bool cancelable = true,
@@ -1229,11 +1229,11 @@ namespace QuickDeploy
             };
             var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
                 Margin = new Thickness(0, 14, 0, 0) };
-            var cancel = new Button { Content = "取消", IsCancel = true, MinWidth = 84, Padding = new Thickness(10, 0, 10, 0),
+            var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 84, Padding = new Thickness(10, 0, 10, 0),
                 Margin = new Thickness(0, 0, 8, 0) };
             var ok = new Button { Content = confirm, IsDefault = true, MinWidth = 84, Padding = new Thickness(10, 0, 10, 0) };
             ok.Click += (s, args) => { if (confirmAction == null || confirmAction()) dialog.DialogResult = true; };
-            if (cancelable && confirm != "知道了") footer.Children.Add(cancel);
+            if (cancelable && confirm != "OK") footer.Children.Add(cancel);
             footer.Children.Add(ok);
             DockPanel.SetDock(heading, Dock.Top);
             DockPanel.SetDock(footer, Dock.Bottom);

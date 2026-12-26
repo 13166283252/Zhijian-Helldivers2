@@ -56,7 +56,7 @@ namespace Hd2Mod
                 if (a.Lua)
                 {
                     a.Tags.Add("Lua");
-                    if (a.Loader) a.Tags.Add("加载器");
+                    if (a.Loader) a.Tags.Add("Loader");
                     if (a.Hub) a.Tags.Add("Data Hub");
                     var requirement = Regex.Match(manifest.Description ?? "",
                         @"(?:\brequires?\b|\bneeds?\b|需要|依赖|前置)(?:(?!\.\s)[^。\r\n;；!！?？]){0,180}",
@@ -78,20 +78,20 @@ namespace Hd2Mod
         {
             // Stingray resource type IDs, independent of translated or user-edited display names.
             if (types.Overlaps(new ulong[] { 0x535A7BD3E650D799, 0x504B55235D21440E, 0xAF32095C82F2B070, 0x90641B51C98B7AAC }))
-                Tags.Add("音频");
-            if (types.Contains(0xA8193123526FAD64) || types.Contains(0xED8D9F4EC867EBFD)) Tags.Add("粒子特效");
-            if (types.Contains(0x0D972BAB10B40FD3)) Tags.Add("文本");
-            if (types.Contains(0x931E336D7646CC26)) Tags.Add("动画");
-            if (types.Contains(0x18DEAD01056B72E9) || types.Contains(0x48FF313713A997A1)) Tags.Add("模型骨骼");
-            if (types.Contains(0xCD4238C6A0C69E32) || types.Contains(0xEAC0B497876ADEDF)) Tags.Add("贴图材质");
+                Tags.Add("Audio");
+            if (types.Contains(0xA8193123526FAD64) || types.Contains(0xED8D9F4EC867EBFD)) Tags.Add("Particles");
+            if (types.Contains(0x0D972BAB10B40FD3)) Tags.Add("Text");
+            if (types.Contains(0x931E336D7646CC26)) Tags.Add("Animation");
+            if (types.Contains(0x18DEAD01056B72E9) || types.Contains(0x48FF313713A997A1)) Tags.Add("Models");
+            if (types.Contains(0xCD4238C6A0C69E32) || types.Contains(0xEAC0B497876ADEDF)) Tags.Add("Textures");
             string hint = null;
-            if (Has(name, @"界面|图标|准星|HUD|(?<![a-z])(?:UI|icons?|reticle|crosshair)(?![a-z])")) hint = "界面";
-            else if (Has(name, @"护甲|盔甲|头盔|披风|armor|armour|helmet|cape|(?<![a-z])(?:A|SA|CM|CE|FS|SC|B|AC|RS)-\d+")) hint = "护甲";
-            else if (Has(name, @"武器|步枪|手枪|霰弹枪|机枪|weapon|rifle|(?<![a-z])(?:AR|LAS|MG|PLAS|SG|R|SMG|BR|EAT|JAR|AMR|CB)-\d+")) hint = "武器";
-            else if (Tags.Contains("音频") && Has(name, @"配音|语音|voice|dub")) hint = "语音";
-            else if (Tags.Contains("音频") && Has(name, @"音乐|战斗曲|BGM|music|soundtrack")) hint = "音乐";
+            if (Has(name, @"界面|图标|准星|HUD|(?<![a-z])(?:UI|icons?|reticle|crosshair)(?![a-z])")) hint = "UI";
+            else if (Has(name, @"护甲|盔甲|头盔|披风|armor|armour|helmet|cape|(?<![a-z])(?:A|SA|CM|CE|FS|SC|B|AC|RS)-\d+")) hint = "Armor";
+            else if (Has(name, @"武器|步枪|手枪|霰弹枪|机枪|weapon|rifle|(?<![a-z])(?:AR|LAS|MG|PLAS|SG|R|SMG|BR|EAT|JAR|AMR|CB)-\d+")) hint = "Weapons";
+            else if (Tags.Contains("Audio") && Has(name, @"配音|语音|voice|dub")) hint = "Voice";
+            else if (Tags.Contains("Audio") && Has(name, @"音乐|战斗曲|BGM|music|soundtrack")) hint = "Music";
             if (hint != null) Tags.Insert(Lua ? 1 : 0, hint);
-            if (Tags.Count == 0) Tags.Add("未分类");
+            if (Tags.Count == 0) Tags.Add("Uncategorized");
         }
 
         internal static ModAnalysis[] Scan(IList<Mod> mods)
@@ -119,11 +119,11 @@ namespace Hd2Mod
             bool mdl = enabled.Any(a => a.Mdl), hub = enabled.Any(a => a.Hub);
             foreach (var a in enabled)
             {
-                if (a.Incomplete) a.Notes.Add("部分补丁为空或无法解析");
-                if (a.NeedsMdl && !mdl) a.Notes.Add("未检测到 MDL3，请检查加载器选项");
-                if (a.NeedsHub && !hub) a.Notes.Add("未检测到 HD2 Data Hub，请检查安装选项");
-                if (a.Loader && loaders > 1) a.Notes.Add("多个加载器同时启用，请核对冲突");
-                if (a.Notes.Count > 0) a.Warning = string.Join("；", a.Notes);
+                if (a.Incomplete) a.Notes.Add("Some patches are empty or unreadable");
+                if (a.NeedsMdl && !mdl) a.Notes.Add("MDL3 not detected. Check loader options");
+                if (a.NeedsHub && !hub) a.Notes.Add("HD2 Data Hub not detected. Check install options");
+                if (a.Loader && loaders > 1) a.Notes.Add("Multiple loaders enabled. Check for conflicts");
+                if (a.Notes.Count > 0) a.Warning = string.Join(" · ", a.Notes);
             }
         }
 
@@ -139,9 +139,9 @@ namespace Hd2Mod
                 if (a.Warning != null) lines.Add(label + a.Warning);
                 if (warningsOnly) continue;
                 if (a.Warning == null)
-                    lines.Add(label + (a.Mdl ? "MDL3 加载器" : a.Loader ? "Lua 加载器" :
-                        a.NeedsMdl || a.NeedsHub ? "检测到已知前置" : "未识别到明确前置声明"));
-                if (a.Hub) lines.Add(label + "提供 HD2 Data Hub");
+                    lines.Add(label + (a.Mdl ? "MDL3 loader" : a.Loader ? "Lua loader" :
+                        a.NeedsMdl || a.NeedsHub ? "Known dependencies detected" : "No explicit dependency recognized"));
+                if (a.Hub) lines.Add(label + "Provides HD2 Data Hub");
                 if (!string.IsNullOrEmpty(a.Requirement)) lines.Add("    " + a.Requirement);
             }
             return lines;
