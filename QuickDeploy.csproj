@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <AssemblyName>ZhijianModManager</AssemblyName>
+    <Product>至简 · HD2 MOD 管理器（离线版）</Product>
+    <AssemblyTitle>至简</AssemblyTitle>
+    <Description>至简 · HD2 MOD 管理器</Description>
+    <Version>1.0.0</Version>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=src</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="app.ico;logo.png;app-dark.ico;logo-dark.png;logo-hd2.png"/>
+    <Resource Include="DeploymentFrames\*.png"/>
+    <EmbeddedResource Include="LICENSE" LogicalName="QuickDeploy.LICENSE"/>
+    <Reference Include="System.IO.Compression"/>
+    <Reference Include="System.IO.Compression.FileSystem"/>
+  </ItemGroup>
+</Project>
+

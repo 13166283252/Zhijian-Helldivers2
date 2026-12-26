@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <BitmapImage x:Key="BrandLogo" UriSource="/ZhijianModManager;component/logo-dark.png"/>
+  <BitmapImage x:Key="BrandIcon" UriSource="/ZhijianModManager;component/app-dark.ico"/>
+  <SolidColorBrush x:Key="Canvas" Color="#12131C"/>
+  <SolidColorBrush x:Key="Card" Color="#1B1E2B"/>
+  <SolidColorBrush x:Key="CardSoft" Color="#25293B"/>
+  <SolidColorBrush x:Key="Grid" Color="#2C3246"/>
+  <SolidColorBrush x:Key="GridStrong" Color="#434B66"/>
+  <SolidColorBrush x:Key="Ink" Color="#EFF1FC"/>
+  <SolidColorBrush x:Key="Muted" Color="#B0B7CE"/>
+  <SolidColorBrush x:Key="Subtle" Color="#989FB9"/>
+  <SolidColorBrush x:Key="ConflictInk" Color="#FFAAA7"/>
+  <SolidColorBrush x:Key="Accent" Color="#B9AAFF"/>
+  <SolidColorBrush x:Key="AccentHover" Color="#D0C3FF"/>
+  <SolidColorBrush x:Key="AccentInk" Color="#23183D"/>
+  <SolidColorBrush x:Key="Selection" Color="#352B4B"/>
+  <SolidColorBrush x:Key="Green" Color="#319A74"/>
+  <SolidColorBrush x:Key="Red" Color="#FF9196"/>
+  <SolidColorBrush x:Key="RedSoft" Color="#472830"/>
+  <SolidColorBrush x:Key="Blue" Color="#A6B0FF"/>
+  <SolidColorBrush x:Key="BlueSoft" Color="#303D60"/>
+  <SolidColorBrush x:Key="Chip" Color="#2A2F44"/>
+  <SolidColorBrush x:Key="ChipInk" Color="#CBD1E6"/>
+  <SolidColorBrush x:Key="ChipHover" Color="#373D56"/>
+  <SolidColorBrush x:Key="ScrollThumb" Color="#555E7B"/>
+  <SolidColorBrush x:Key="SwitchKnob" Color="#F2F4FF"/>
+</ResourceDictionary>

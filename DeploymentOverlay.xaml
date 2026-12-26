@@ -1,0 +1,74 @@
+<UserControl x:Class="QuickDeploy.DeploymentOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+  <Grid Background="#9C080913">
+    <Border Width="548" HorizontalAlignment="Center" VerticalAlignment="Center"
+            Background="{DynamicResource Card}" BorderBrush="{DynamicResource GridStrong}"
+            BorderThickness="1" Padding="24" CornerRadius="18">
+      <Border.Effect>
+        <DropShadowEffect BlurRadius="40" ShadowDepth="12" Direction="270" Color="#0B0B17" Opacity="0.4"/>
+      </Border.Effect>
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="164"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Image x:Name="Artwork" Width="164" Height="164" Stretch="Uniform"
+               HorizontalAlignment="Center" VerticalAlignment="Center"
+               RenderOptions.BitmapScalingMode="HighQuality"/>
+        <StackPanel Grid.Column="1" Margin="20,5,0,5" VerticalAlignment="Center">
+          <DockPanel LastChildFill="True">
+            <TextBlock x:Name="Percentage" DockPanel.Dock="Right" Margin="10,3,0,0"
+                       FontFamily="{StaticResource Mono}" FontSize="15" FontWeight="SemiBold"
+                       Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="Heading" Foreground="{DynamicResource Ink}"
+                       FontSize="22" FontWeight="Bold"/>
+          </DockPanel>
+          <TextBlock x:Name="PhaseLabel" Margin="0,7,0,0" FontSize="13"
+                     Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+          <ProgressBar x:Name="Bar" Margin="0,16,0,0" Height="7" Maximum="100"
+                       Foreground="{DynamicResource Accent}" AutomationProperties.Name="部署进度">
+            <ProgressBar.Template>
+              <ControlTemplate TargetType="ProgressBar">
+                <Grid ClipToBounds="True">
+                  <Border x:Name="PART_Track" Background="{DynamicResource Chip}" CornerRadius="4"/>
+                  <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="4"
+                          Background="{TemplateBinding Foreground}"/>
+                  <Border x:Name="Pulse" Width="72" HorizontalAlignment="Left" Visibility="Collapsed"
+                          Background="{TemplateBinding Foreground}" CornerRadius="4">
+                    <Border.RenderTransform><TranslateTransform X="-72"/></Border.RenderTransform>
+                  </Border>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsIndeterminate" Value="True">
+                    <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Pulse" Property="Visibility" Value="Visible"/>
+                    <Trigger.EnterActions>
+                      <BeginStoryboard x:Name="PulseAnimation">
+                        <Storyboard>
+                          <DoubleAnimation Storyboard.TargetName="Pulse"
+                                           Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                           From="-72" To="350" Duration="0:0:1.35" RepeatBehavior="Forever"/>
+                        </Storyboard>
+                      </BeginStoryboard>
+                    </Trigger.EnterActions>
+                    <Trigger.ExitActions><RemoveStoryboard BeginStoryboardName="PulseAnimation"/></Trigger.ExitActions>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </ProgressBar.Template>
+          </ProgressBar>
+          <TextBlock x:Name="Detail" Margin="0,12,0,0" MinHeight="21" FontSize="12"
+                     Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
+          <ScrollViewer x:Name="ErrorPanel" MaxHeight="120" Margin="0,12,0,0"
+                        VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource ConflictInk}" FontSize="13"/>
+          </ScrollViewer>
+          <Button x:Name="Dismiss" Content="关闭" Visibility="Collapsed" Click="DismissClicked"
+                  Margin="0,12,0,0" HorizontalAlignment="Right"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
